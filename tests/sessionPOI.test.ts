@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { createHash, createPublicKey, verify } from 'node:crypto';
 import { describe, expect, test } from 'vitest';
-import { IsAChargeTransparencyRecord } from '@open-charging-cloud/chargy-core';
-import { parseJSON, isObject, prettyJSON } from '@open-charging-cloud/wwcp-poi';
+import { IsAChargeTransparencyRecord } from '@open-charging-cloud/chargy-gui';
+import { parseJSON, isObject, prettyJSON } from '@open-charging-cloud/chargy-gui/wwcp-poi';
 import { verifyChargeData } from './testHelper';
 import { evidenceForSession, exportSessionPOIEvidence, readSessionPOIEvidence, sessionEVSEId } from '../src/ts/sessionPOIData';
 import { createPOITrustContext } from '../src/ts/poiTrustContext';
 import { trustAnchorStorageId } from '../src/ts/trustStore';
-import { verifyChargingStation } from '@open-charging-cloud/wwcp-poi';
+import { verifyChargingStation } from '@open-charging-cloud/chargy-gui/wwcp-poi';
 
 const name = 'completed-session-with-evse-proof.chargy';
 const raw = readFileSync(new URL(`./fixtures/POISession/${name}`, import.meta.url), 'utf8');

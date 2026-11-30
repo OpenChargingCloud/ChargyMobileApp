@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {afterEach,beforeEach,describe,expect,test,vi} from 'vitest';
-import {IsAChargeTransparencyLiveLink,readLiveSessionDocument} from '@open-charging-cloud/chargy-core';
+import {IsAChargeTransparencyLiveLink,readLiveSessionDocument} from '@open-charging-cloud/chargy-gui';
 import {observeRejectedLiveCandidate,restoreObservedLive,prepareLivePOIState,checkLivePOISession,originalLiveInput} from '../src/ts/livePOISession';
 import {MemoryPOIObservedHistory} from '../src/ts/poiObservedHistory';
 import {readSessionPOIEvidence,exportSessionPOIEvidence,replaceSessionPOIEvidence} from '../src/ts/sessionPOIData';

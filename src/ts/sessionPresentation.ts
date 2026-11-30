@@ -18,7 +18,7 @@
 import {
     ChargeTransparencyRecord,
     ChargyInterfaces
-} from '@open-charging-cloud/chargy-core';
+} from '@open-charging-cloud/chargy-gui';
 
 export function getSessionWarnings(chargingSession: ChargeTransparencyRecord.IChargingSession): ChargyInterfaces.IWarning[] {
 

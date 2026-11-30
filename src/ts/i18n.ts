@@ -15,8 +15,8 @@
  * limitations under the License.
  */
 
-import * as chargyLib  from '@open-charging-cloud/chargy-core';
-import coreI18n        from '@open-charging-cloud/chargy-core/i18n.json';
+import * as chargyLib  from '@open-charging-cloud/chargy-gui';
+import coreI18n        from '@open-charging-cloud/chargy-gui/i18n.json';
 import mobileAppI18n   from '../../src/i18n.json';
 
 export const supportedLanguages = [ "de", "en" ] as const;

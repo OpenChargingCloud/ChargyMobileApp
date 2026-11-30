@@ -6,18 +6,12 @@ import {
     ChargeTransparencyRecord,
     ChargyInterfaces,
     IsAChargeTransparencyRecord
-}                                from '@open-charging-cloud/chargy-core';
-import coreI18n                   from '@open-charging-cloud/chargy-core/i18n.json';
-import * as asn1                  from 'asn1.js';
-import base32Decode               from 'base32-decode';
-import elliptic                   from 'elliptic';
-import moment                     from 'moment';
+}                                from '@open-charging-cloud/chargy-gui';
+import coreI18n                   from '@open-charging-cloud/chargy-gui/i18n.json';
 import {
     getSessionWarnings,
     isWarningSession
 }                                from '../src/ts/sessionPresentation';
-
-type ChargyAsn1 = ConstructorParameters<typeof Chargy>[4];
 
 describe('charging session presentation', () => {
 
@@ -42,12 +36,7 @@ describe('charging session presentation', () => {
         );
         const chargy   = new Chargy(
             coreI18n,
-            [ 'de', 'en' ],
-            elliptic,
-            moment,
-            asn1 as ChargyAsn1,
-            base32Decode,
-            () => undefined
+            [ 'de', 'en' ]
         );
         const report   = await chargy.DetectAndConvertContentFormat([{
             name: fileName,

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { normalizeXMLText, readQRCodeTextFromImage } from "@open-charging-cloud/chargy-core";
+import { normalizeXMLText, readQRCodeTextFromImage } from "@open-charging-cloud/chargy-gui";
 
 import {
     browserFileTypeFromName,

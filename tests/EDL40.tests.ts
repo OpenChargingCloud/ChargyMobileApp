@@ -1,17 +1,17 @@
 import { readFileSync } from "node:fs";
 import { DOMParser } from "@oozcitak/dom";
 import { describe, expect, test, vi } from "vitest";
-import { Chargy } from "@open-charging-cloud/chargy-core";
+import { Chargy } from "@open-charging-cloud/chargy-gui";
 import {
     IsAChargeTransparencyRecord,
     isaListNameContext,
     parseEDL40,
     SessionVerificationResult,
     VerificationResult
-} from "@open-charging-cloud/chargy-core";
+} from "@open-charging-cloud/chargy-gui";
 import type {
     IFileInfo
-} from "@open-charging-cloud/chargy-core";
+} from "@open-charging-cloud/chargy-gui";
 import {
     createTestChargy
 } from "./chargyTestRuntime";

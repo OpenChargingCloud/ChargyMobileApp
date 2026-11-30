@@ -5,7 +5,7 @@ import {
     ChargeTransparencyLiveLink as liveLink,
     ChargyInterfaces as iface,
     type ChargeTransparencyRecord
-} from "@open-charging-cloud/chargy-core";
+} from "@open-charging-cloud/chargy-gui";
 import type ChargyApp from "../src/ts/chargyApp";
 import { createI18nDictionary } from "../src/ts/i18n";
 import { createTestChargy } from "./chargyTestRuntime";

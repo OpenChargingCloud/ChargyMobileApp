@@ -17,7 +17,9 @@
 
 //import 'core-js';
 import ChargyApp                         from './chargyApp';
-import { readQRCodeTextFromImageData }  from '@open-charging-cloud/chargy-core';
+import { readQRCodeTextFromImageData }  from '@open-charging-cloud/chargy-gui';
+import guiPackageJson                    from '@open-charging-cloud/chargy-gui/package.json';
+import corePackageJson                   from '@open-charging-cloud/chargy-gui/core/package.json';
 import {
     isSupportedLanguage,
     resolveInitialUILanguage,
@@ -1414,18 +1416,18 @@ export default class App {
     (document.getElementById('appVersion') as HTMLSpanElement).textContent = __APP_PACKAGE__.version;
     const versions: Record<string, string> = {
       chargyMobileVersion: __APP_PACKAGE__.version,
-      chargyCoreVersion: __CHARGY_CORE_VERSION__,
+      chargyGUIVersion: guiPackageJson.version,
+      chargyCoreVersion: __CHARGY_CORE_VERSION__ || corePackageJson.version,
       totp: version(__APP_PACKAGE__.dependencies['@open-charging-cloud/totp']),
       vanaheimrCOSE: version(__APP_PACKAGE__.dependencies['@vanaheimr/cose']),
       vanaheimrMetrologicalCBOR: version(__APP_PACKAGE__.dependencies['@vanaheimr/metrological-cbor']),
       nobleHashes: version(__APP_PACKAGE__.dependencies['@noble/hashes']),
       typeScript: version(__APP_PACKAGE__.devDependencies.typescript), SASS: version(__APP_PACKAGE__.devDependencies.sass),
-      cordova: version(__APP_PACKAGE__.devDependencies.cordova), momentJS: version(__APP_PACKAGE__.dependencies.moment),
+      cordova: version(__APP_PACKAGE__.devDependencies.cordova),
       cordovaInAppBrowser: version(__APP_PACKAGE__.devDependencies['cordova-plugin-inappbrowser']),
-      elliptic: version(__APP_PACKAGE__.dependencies.elliptic), asn1JS: version(__APP_PACKAGE__.dependencies['asn1.js']),
       nobleCurves: __NPM_PACKAGE_VERSIONS__['@noble/curves'] ?? '',
       noblePostQuantum: __NPM_PACKAGE_VERSIONS__['@noble/post-quantum'] ?? '',
-      base32Decode: version(__APP_PACKAGE__.dependencies['base32-decode']), bufferJS: version(__APP_PACKAGE__.dependencies.buffer),
+      base32Decode: __NPM_PACKAGE_VERSIONS__['base32-decode'] ?? '', bufferJS: version(__APP_PACKAGE__.dependencies.buffer),
       chartJS: version(__APP_PACKAGE__.dependencies['chart.js']), leafletJS: version(__APP_PACKAGE__.dependencies.leaflet),
       leafletAwesomeMarkers: version(__APP_PACKAGE__.dependencies['leaflet.awesome-markers']),
       pdfjsdist: __NPM_PACKAGE_VERSIONS__['pdfjs-dist'] ?? '', webpack: version(__APP_PACKAGE__.devDependencies.webpack),

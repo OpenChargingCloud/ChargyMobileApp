@@ -22,13 +22,11 @@ import {
     ChargeTransparencyLiveLink as liveLink,
     PublicKeyInfo            as publicKeyInfo,
     SimpleURL                as simpleURL,
-    OCMF
-}                                      from '@open-charging-cloud/chargy-core';
-import * as chargyLib                  from '@open-charging-cloud/chargy-core';
-import * as elliptic                   from 'elliptic';
-import moment                          from 'moment';
-import base32Decode                    from 'base32-decode';
-import * as asn1                       from 'asn1.js';
+    OCMF,
+    renderMeasurementValueDetails,
+    SessionElementRegistry
+}                                      from '@open-charging-cloud/chargy-gui';
+import * as chargyLib                  from '@open-charging-cloud/chargy-gui';
 import Chart                           from 'chart.js/auto';
 import type { Plugin, TooltipItem }    from 'chart.js';
 import type { LatLng, Marker }         from 'leaflet';
@@ -103,23 +101,23 @@ import { TrustStore } from './trustStore';
 import { TrustManagement }             from './trustManagement';
 import {POIWitnessTrustStore} from './poiWitnessTrust';
 import {loadPricePublicationReceipts} from './pricePublicationData';
-import {pricePublicationOfferHashes,PriceStatement} from '@open-charging-cloud/wwcp-poi';
+import {pricePublicationOfferHashes,PriceStatement} from '@open-charging-cloud/chargy-gui/wwcp-poi';
 import { bundledTrustedPublicKeys }    from './bundledTrustedPublicKeys';
 import { findTrustAnchorImport }       from './trustAnchorImport';
 import type { StoredTrustAnchorData } from './trustAnchorData';
-import { replaceSessionPOIEvidence, evidenceForSession, exportSessionPOIEvidence, liveEVSEId, readSessionPOIEvidence, sessionEVSEId } from './sessionPOIData';
+import { replaceSessionPOIEvidence, evidenceForSession, exportSessionPOIEvidence, hasSessionPOIContext, liveEVSEId, readSessionPOIEvidence, sessionEVSEId } from './sessionPOIData';
 import type { SessionPOIEvidence } from './sessionPOIData';
 import { SessionPOIPanel } from './sessionPOIPanel';
 import { POITrustService, POIHistoryError } from './poiTrustContext';
-import { parseJSON, isObject, TrustAnchor, parseSessionPriceEvidence, parseHistoricalMeterEvidence, HISTORICAL_METER_EVIDENCE_CONTEXT } from '@open-charging-cloud/wwcp-poi';
-import type {JSONValue} from '@open-charging-cloud/wwcp-poi';
+import { parseJSON, isObject, TrustAnchor, parseSessionPriceEvidence, parseHistoricalMeterEvidence, HISTORICAL_METER_EVIDENCE_CONTEXT } from '@open-charging-cloud/chargy-gui/wwcp-poi';
+import type {JSONValue} from '@open-charging-cloud/chargy-gui/wwcp-poi';
 import {loadSessionPriceEvidence} from './sessionPriceData';
 import type {SessionPriceDocument} from './sessionPriceData';
 import type {SessionPriceCheck} from './sessionPricePanel';
 import type { SessionMeterKeyCheck } from './sessionMeterKeyView';
 import { SessionEvidenceStore } from './sessionEvidenceStore';
 
-import {readLiveSessionDocument, ocmfSessionMaterial, verifyOCMFSessionWithMeterKey, verifyHistoricalOCMFSession, readOCMFSessionPriceContext, verifyOCMFPriceStart, compareOCMFPriceRates} from '@open-charging-cloud/chargy-core';
+import {readLiveSessionDocument, ocmfSessionMaterial, verifyOCMFSessionWithMeterKey, verifyHistoricalOCMFSession, readOCMFSessionPriceContext, verifyOCMFPriceStart, compareOCMFPriceRates} from '@open-charging-cloud/chargy-gui';
 import {observeRejectedLiveCandidate,restoreObservedLive,prepareLivePOIState,originalLiveInput,checkLivePOISession} from './livePOISession';
 import type {LivePOIState,LivePOICheck} from './livePOISession';
 
@@ -138,8 +136,6 @@ type LiveLinkPollResult =
 const leaflet: any = L;
 
 declare let cordova: any;
-
-const chargyAsn1 = asn1 as ConstructorParameters<typeof Chargy>[4];
 
 interface MobileApp {
     importantInfo:          HTMLDivElement;
@@ -241,6 +237,7 @@ export default class ChargyApp {
 
 
     private readonly chargy: Chargy;
+    private readonly sessionElements = new SessionElementRegistry();
     private UILanguage: SupportedLanguage;
     private measurementChart: ChargingProgressChart | null = null;
     private measurementValuesViewMode: MeasurementValuesViewMode = "measurements";
@@ -311,12 +308,7 @@ export default class ChargyApp {
         this.chargingSessionReportDiv  = this.app.chargingSessionsPage.querySelector("#chargingSessionReport") as HTMLDivElement;
         this.chargy                    = new Chargy(
                                              createI18nDictionary(),
-                                             [ language ],
-                                             elliptic,
-                                             moment,
-                                             chargyAsn1,
-                                             base32Decode,
-                                             () => undefined
+                                             [ language ]
                                          );
 
         this.setUILanguage(language);
@@ -453,7 +445,6 @@ export default class ChargyApp {
     public setUILanguage(language: SupportedLanguage): void {
         this.UILanguage = language;
         this.chargy.SetUILanguages([ language ]);
-        moment.locale(language);
         chargyLib.setUILocale(language);
     }
 
@@ -867,12 +858,12 @@ export default class ChargyApp {
 
             if (CTR.begin) {
                 const beginDiv = me.app.chargingSessionsPage.querySelector('#begin') as HTMLDivElement;
-                beginDiv.innerHTML = chargyLib.parseUTC(CTR.begin).format('dddd, D. MMMM YYYY');
+                beginDiv.textContent = chargyLib.formatLocalDate(CTR.begin, me.UILanguage);
             }
 
             if (CTR.end) {
                 const endDiv = me.app.chargingSessionsPage.querySelector('#end') as HTMLDivElement;
-                endDiv.innerHTML   = chargyLib.parseUTC(CTR.end).format('dddd, D. MMMM YYYY');
+                endDiv.textContent   = chargyLib.formatLocalDate(CTR.end, me.UILanguage);
             }
 
             //#endregion
@@ -898,12 +889,12 @@ export default class ChargyApp {
 
 
                     const chargingSessionDiv      = chargyLib.CreateDiv(chargingSessionsDiv, "chargingSession");
-                    chargingSession.GUI         = chargingSessionDiv;
+                    me.sessionElements.set(chargingSession, chargingSessionDiv);
                     chargingSessionDiv.onclick  = me.captureChargingSession(chargingSession);
 
                     //#region Show session time infos
 
-                    let duration: moment.Duration | undefined;
+                    let durationMs: number | undefined;
 
                     try {
 
@@ -914,23 +905,22 @@ export default class ChargyApp {
 
                             const dateDiv = chargingSessionDiv.appendChild(document.createElement('div'));
                             dateDiv.className = "date";
-                            dateDiv.innerHTML = beginUTC.format('dddd, D; MMM YYYY HH:mm:ss').
-                                                        replace(".", "").   // Nov. -> Nov
-                                                        replace(";", ".") +  // 14;  -> 14.
-                                                        me.chargy.GetLocalizedMessage("timeSuffix");
+                            let dateText = chargyLib.time2human(chargingSession.begin);
 
                             if (chargingSession.end)
                             {
 
-                                const endUTC   = chargyLib.parseUTC(chargingSession.end);
-                                duration = moment.duration(endUTC.valueOf() - beginUTC.valueOf());
+                                const endUTC = chargyLib.parseUTC(chargingSession.end);
+                                durationMs   = endUTC.valueOf() - beginUTC.valueOf();
 
-                                dateDiv.innerHTML += " - " +
-                                                    (Math.floor(duration.asDays()) > 0 ? endUTC.format("dddd") + " " : "") +
-                                                    endUTC.format('HH:mm:ss') +
-                                                    me.chargy.GetLocalizedMessage("timeSuffix");
+                                dateText += " - " +
+                                            (Math.floor(durationMs / 86_400_000) > 0 ? chargyLib.formatLocalWeekday(endUTC, me.UILanguage) + " " : "") +
+                                            chargyLib.formatLocalTimeHMS(endUTC) +
+                                            me.chargy.GetLocalizedMessage("timeSuffix");
 
                             }
+
+                            dateDiv.textContent = dateText;
 
                         }
 
@@ -960,9 +950,9 @@ export default class ChargyApp {
                         productDiv.className                 = "text";
                         productDiv.innerHTML = chargingSession.product != null ? chargingSession.product["@id"] + "<br />" : "";
 
-                        if (duration != null) {
+                        if (durationMs != null) {
                             productDiv.innerHTML += me.chargy.GetLocalizedMessage("chargingDurationLabel") + " " +
-                                                    me.formatChargingDuration(duration.asMilliseconds());
+                                                    me.formatChargingDuration(durationMs);
                         }
 
                         if (chargingSession.measurements)
@@ -3228,14 +3218,21 @@ export default class ChargyApp {
     private formatChargingDuration(milliseconds: number): string
     {
 
-        const duration = moment.duration(milliseconds);
-        const message  = (key: string): string => this.chargy.GetLocalizedMessage(key);
+        if (!Number.isFinite(milliseconds) || milliseconds < 1000)
+            return "";
 
-        if (Math.floor(duration.asDays())    > 1) return duration.days()    + " " + message("daysLabel")        + " " + duration.hours()   + " " + message("hourShortLabel")   + " " + duration.minutes() + " " + message("minuteShortLabel") + " " + duration.seconds() + " " + message("secondShortLabel");
-        if (Math.floor(duration.asDays())    > 0) return duration.days()    + " " + message("dayLabel")         + " " + duration.hours()   + " " + message("hourShortLabel")   + " " + duration.minutes() + " " + message("minuteShortLabel") + " " + duration.seconds() + " " + message("secondShortLabel");
-        if (Math.floor(duration.asHours())   > 0) return duration.hours()   + " " + message("hourShortLabel")   + " " + duration.minutes() + " " + message("minuteShortLabel") + " " + duration.seconds() + " " + message("secondShortLabel");
-        if (Math.floor(duration.asMinutes()) > 0) return duration.minutes() + " " + message("minuteShortLabel") + " " + duration.seconds() + " " + message("secondShortLabel");
-        if (Math.floor(duration.asSeconds()) > 0) return duration.seconds() + " " + message("secondShortLabel");
+        const totalSeconds = Math.floor(milliseconds / 1000);
+        const days         = Math.floor(totalSeconds / 86_400);
+        const hours        = Math.floor((totalSeconds % 86_400) / 3600);
+        const minutes      = Math.floor((totalSeconds % 3600) / 60);
+        const seconds      = totalSeconds % 60;
+        const message      = (key: string): string => this.chargy.GetLocalizedMessage(key);
+
+        if (days    > 1) return days    + " " + message("daysLabel")        + " " + hours   + " " + message("hourShortLabel")   + " " + minutes + " " + message("minuteShortLabel") + " " + seconds + " " + message("secondShortLabel");
+        if (days    > 0) return days    + " " + message("dayLabel")         + " " + hours   + " " + message("hourShortLabel")   + " " + minutes + " " + message("minuteShortLabel") + " " + seconds + " " + message("secondShortLabel");
+        if (hours   > 0) return hours   + " " + message("hourShortLabel")   + " " + minutes + " " + message("minuteShortLabel") + " " + seconds + " " + message("secondShortLabel");
+        if (minutes > 0) return minutes + " " + message("minuteShortLabel") + " " + seconds + " " + message("secondShortLabel");
+        if (seconds > 0) return seconds + " " + message("secondShortLabel");
 
         return "";
 
@@ -3293,7 +3290,7 @@ export default class ChargyApp {
     //#endregion
 
     private formatChargingProgressTimestamp(timestamp: number): string {
-        return chargyLib.parseUTC(new Date(timestamp).toISOString()).format('HH:mm:ss');
+        return chargyLib.formatLocalTimeHMS(new Date(timestamp));
     }
 
     private isValidMeasurementValueSignature(measurementValue: chargeTransparencyRecord.IMeasurementValue): boolean {
@@ -3744,7 +3741,11 @@ export default class ChargyApp {
     private mountSessionPOI(parent: HTMLElement, owner: object, evseId: string | undefined, sessionId: string, count: number,
         sourceSession?: chargeTransparencyRecord.IChargingSession): void {
         this.sessionPOIPanel?.dispose(); this.sessionPOIPanel = null;
-        this.sessionPOIRoot?.remove();
+        this.sessionPOIRoot?.remove(); this.sessionPOIRoot = null;
+        const sources = this.sessionPOISources.get(owner);
+        const liveState = this.livePOIStates.get(owner);
+        if (!hasSessionPOIContext(sources, liveState !== undefined))
+            return;
         const root = parent.appendChild(document.createElement('section'));
         this.sessionPOIRoot = root;
         root.className = 'sessionPOI';
@@ -3752,8 +3753,7 @@ export default class ChargyApp {
             root.appendChild(document.createElement('p')).textContent = this.chargy.GetLocalizedMessage('poiSessionNoEVSE');
             return;
         }
-        const liveState=this.livePOIStates.get(owner);
-        const evidence = evidenceForSession(this.sessionPOISources.get(owner) ?? [], evseId, sessionId, count);
+        const evidence = evidenceForSession(sources ?? [], evseId, sessionId, count);
         let priceDocument:SessionPriceDocument|undefined=evidence?.priceEvidence===undefined?undefined:{
             text:evidence.priceEvidence,origin:evidence.priceSource?.origin??'embedded',sourceURL:evidence.priceSource?.sourceURL??'input:session',receivedAt:evidence.priceSource?.receivedAt??new Date().toISOString()
         };
@@ -4093,10 +4093,8 @@ export default class ChargyApp {
                             const MeasurementValueDiv          = chargyLib.CreateDiv(MeasurementValueRowsDiv, "measurementValue");
                             MeasurementValueDiv.onclick      = this.captureMeasurementCryptoDetails(measurementValue);
 
-                            const timestamp                    = chargyLib.parseUTC(measurementValue.timestamp);
-
                             chargyLib.CreateDiv(MeasurementValueDiv, "timestamp",
-                                                 timestamp.format('HH:mm:ss') + this.chargy.GetLocalizedMessage("timeSuffix"));
+                                                 chargyLib.formatLocalTimeHMS(measurementValue.timestamp) + this.chargy.GetLocalizedMessage("timeSuffix"));
 
 
                             // Show the meter's native value and unit. A prescribed
@@ -4261,16 +4259,18 @@ export default class ChargyApp {
         if (measurementValue.method)
         {
             try {
-                const error = await measurementValue.method.ViewMeasurement(
+                const error = await renderMeasurementValueDetails(
                     measurementValue,
-                    errorDiv,
-                    introDiv,
-                    cryptoDataDiv,
-                    bufferValue,
-                    hashedBufferValue,
-                    publicKeyValue,
-                    signatureExpectedValue,
-                    signatureCheckValue
+                    {
+                        errorDiv,
+                        introDiv,
+                        infoDiv:                cryptoDataDiv,
+                        bufferValue,
+                        hashedBufferValue,
+                        publicKeyValue,
+                        signatureExpectedValue,
+                        signatureCheckValue
+                    }
                 );
 
                 if (error)

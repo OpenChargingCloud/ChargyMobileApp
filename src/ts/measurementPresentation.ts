@@ -20,7 +20,7 @@ import {
     ChargeTransparencyRecord,
     ChargyInterfaces,
     parseUTC
-} from '@open-charging-cloud/chargy-core';
+} from '@open-charging-cloud/chargy-gui';
 
 export interface MeasurementDisplayValue {
     value: Decimal;

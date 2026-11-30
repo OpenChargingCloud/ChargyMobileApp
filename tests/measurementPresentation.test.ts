@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import {
     ChargeTransparencyRecord,
     ChargyInterfaces
-} from '@open-charging-cloud/chargy-core';
+} from '@open-charging-cloud/chargy-gui';
 import {
     getMeasurementDifferenceText,
     getMeasurementDisplayValue,

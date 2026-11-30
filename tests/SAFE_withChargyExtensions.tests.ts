@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { expectVerificationReport, expectVerificationReportInline } from './testHelper';
-import { Chargy, SAFEXML } from '@open-charging-cloud/chargy-core';
+import { Chargy, SAFEXML } from '@open-charging-cloud/chargy-gui';
 import { createTestChargy, parseTestXML } from './chargyTestRuntime';
 
 

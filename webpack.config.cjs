@@ -4,7 +4,8 @@ const MinimizerPlugin = require('minimizer-webpack-plugin');
 const packageJson     = require('./package.json');
 const packageLock     = require('./package-lock.json');
 
-const corePackage     = packageLock.packages?.['node_modules/@open-charging-cloud/chargy-core'];
+const corePackage     = packageLock.packages?.['node_modules/@open-charging-cloud/chargy-core']
+                     ?? packageLock.packages?.['node_modules/@open-charging-cloud/chargy-gui/node_modules/@open-charging-cloud/chargy-core'];
 const coreIntegrity   = corePackage?.integrity ?? '';
 const coreSHA512      = coreIntegrity.startsWith('sha512-')
     ? Buffer.from(coreIntegrity.substring('sha512-'.length), 'base64').toString('hex')

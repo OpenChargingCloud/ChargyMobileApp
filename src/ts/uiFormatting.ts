@@ -1,4 +1,4 @@
-import { parseOBIS } from '@open-charging-cloud/chargy-core';
+import { parseOBIS } from '@open-charging-cloud/chargy-gui';
 
 export function formatOBISForDisplay(obis: string | undefined): string {
     if (obis == null || obis.trim() === '')
