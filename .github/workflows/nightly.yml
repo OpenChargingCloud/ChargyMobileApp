@@ -216,3 +216,17 @@ jobs:
         with:
           name: nightly-audit
           path: audit-*.json
+
+      - name: Generate CycloneDX SBOMs
+        run: |
+          npm run sbom
+          npm run sbom:all
+
+      - name: Upload CycloneDX SBOMs
+        uses: actions/upload-artifact@v7
+        with:
+          name: nightly-sbom
+          path: |
+            sbom.cdx.json
+            sbom.all.cdx.json
+          if-no-files-found: error

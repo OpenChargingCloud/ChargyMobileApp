@@ -109,6 +109,22 @@ jobs:
           path: artifacts/poi-screenshots/
           if-no-files-found: ignore
 
+      - name: Generate CycloneDX SBOMs
+        if: ${{ matrix.leg == 'ubuntu-node-26' }}
+        run: |
+          npm run sbom
+          npm run sbom:all
+
+      - name: Upload CycloneDX SBOMs
+        if: ${{ matrix.leg == 'ubuntu-node-26' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: sbom
+          path: |
+            sbom.cdx.json
+            sbom.all.cdx.json
+          if-no-files-found: error
+
       - name: Upload test results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
