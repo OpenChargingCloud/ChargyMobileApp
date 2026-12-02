@@ -84,10 +84,8 @@
     "body-parser": "^1.20.6",
     "qs": "^6.16.0",
     "tar": "^8.0.2",
-    "cordova-fetch": {
-      "glob": "^14.0.6",
-      "minimatch": "^11.0.10"
-    },
+    "glob@13": "^14.0.6",
+    "minimatch@10": "^11.0.10",
     "xcode": {
       "uuid": "11.1.1"
     }
