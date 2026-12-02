@@ -3935,7 +3935,10 @@ export default class ChargyApp {
 
         const me = this;
 
-        function checkMeasurementCrypto(measurementValue: chargeTransparencyRecord.IMeasurementValue): string
+        function renderMeasurementCryptoStatus(
+            target:           HTMLElement,
+            measurementValue: chargeTransparencyRecord.IMeasurementValue
+        ): void
         {
 
             const result = measurementValue.result ??
@@ -3947,29 +3950,35 @@ export default class ChargyApp {
             {
 
                     case iface.VerificationResult.UnknownCTRFormat:
-                        return '<i class="fas fa-times-circle"></i> ' + me.chargy.GetLocalizedMessage("Unknown charge transparency data format!");
+                        chargyLib.setIconContent(target, "fas fa-times-circle", me.chargy.GetLocalizedMessage("Unknown charge transparency data format!"));
+                        return;
 
                     case iface.VerificationResult.EnergyMeterNotFound:
-                        return '<i class="fas fa-times-circle"></i> ' + me.chargy.GetLocalizedMessage("Invalid energy meter");
+                        chargyLib.setIconContent(target, "fas fa-times-circle", me.chargy.GetLocalizedMessage("Invalid energy meter"));
+                        return;
 
                     case iface.VerificationResult.PublicKeyNotFound:
-                        return '<i class="fas fa-times-circle"></i> ' + me.chargy.GetLocalizedMessage("Public key not found");
+                        chargyLib.setIconContent(target, "fas fa-times-circle", me.chargy.GetLocalizedMessage("Public key not found"));
+                        return;
 
                     case iface.VerificationResult.InvalidPublicKey:
-                        return '<i class="fas fa-times-circle"></i> ' + me.chargy.GetLocalizedMessage("Invalid public key");
+                        chargyLib.setIconContent(target, "fas fa-times-circle", me.chargy.GetLocalizedMessage("Invalid public key"));
+                        return;
 
                     case iface.VerificationResult.InvalidSignature:
-                        return '<i class="fas fa-times-circle"></i> ' + me.chargy.GetLocalizedMessage("Invalid signature");
+                        chargyLib.setIconContent(target, "fas fa-times-circle", me.chargy.GetLocalizedMessage("Invalid signature"));
+                        return;
 
                     case iface.VerificationResult.ValidStartValue:
                     case iface.VerificationResult.ValidIntermediateValue:
                     case iface.VerificationResult.ValidStopValue:
                     case iface.VerificationResult.ValidSignature:
-                        return '<i class="fas fa-check-circle"></i> ' + me.chargy.GetLocalizedMessage("Valid signature");
-
+                        chargyLib.setIconContent(target, "fas fa-check-circle", me.chargy.GetLocalizedMessage("Valid signature"));
+                        return;
 
                     default:
-                        return '<i class="fas fa-times-circle"></i> ' + me.chargy.GetLocalizedMessage("Invalid signature");
+                        chargyLib.setIconContent(target, "fas fa-times-circle", me.chargy.GetLocalizedMessage("Invalid signature"));
+                        return;
 
             }
 
@@ -4122,8 +4131,8 @@ export default class ChargyApp {
                             );
 
                             // Show signature status
-                            chargyLib.CreateDiv(MeasurementValueDiv, "verificationStatus",
-                                                 checkMeasurementCrypto(measurementValue));
+                            const verificationStatusDiv = chargyLib.CreateDiv(MeasurementValueDiv, "verificationStatus");
+                            renderMeasurementCryptoStatus(verificationStatusDiv, measurementValue);
 
                             previousDisplayValue             = displayValue.value;
 

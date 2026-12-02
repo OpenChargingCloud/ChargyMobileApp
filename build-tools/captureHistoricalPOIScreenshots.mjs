@@ -196,7 +196,7 @@ try {
     await drop(await readFile(path.join(repo,'tests/fixtures/POIHistory/key-rotation.chargy'),'utf8'));
     await page.locator('.historicalSessionResult[data-state=warning]').waitFor();
     assert.match(await history.textContent(),/Original measurement signatures valid/); assert.match(await history.textContent(),/Conflict/);
-    await drop(main.replace('1011','1012')); await page.locator('.historicalSessionResult[data-state=warning]').waitFor();
+    await drop(main.replace('1011','1012')); await page.locator('.historicalSessionResult[data-state=invalid]').waitFor();
     assert.match(await history.textContent(),/Historical association not proven for these original readings/);
     // Delay the real digest, withdraw one holder, then ensure the final current-policy read refuses success.
     await page.evaluate(()=>{
