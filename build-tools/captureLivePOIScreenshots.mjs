@@ -101,6 +101,7 @@ try {
 
     }
     async function authorize(){
+        await panel.locator('button').filter({hasText:'Inspect supplied TrustAnchor …'}).waitFor({state:'attached'});
         const controls=panel.locator('.sessionPOIDetails');if(!await controls.evaluate(element=>element.open))await controls.locator(':scope > summary').click();
         await panel.getByRole('button',{name:'Inspect supplied TrustAnchor …',exact:true}).click();
         const dialog=page.locator('#qrCodeScanner'),preview=dialog.locator('#qrCodeScannerTrustAnchorPreview');

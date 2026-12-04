@@ -50,7 +50,9 @@ try{
     }
     async function nativePolicy(p){return p.evaluate(async()=>{const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('ChargyPOIWitnessTrust');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});const records=await new Promise(resolve=>{const r=db.transaction('configuration').objectStore('configuration').getAll();r.onsuccess=()=>resolve(r.result);});db.close();return records;});}
     await drop(page,await fixture('session-before-start.chargy'));
-    const panel=page.locator('.sessionPOI'),controls=panel.locator('.sessionPOIDetails');if(!await controls.evaluate(element=>element.open))await controls.locator(':scope > summary').click();
+    const panel=page.locator('.sessionPOI'),controls=panel.locator('.sessionPOIDetails');
+    await panel.locator('button').filter({hasText:'Inspect supplied TrustAnchor …'}).waitFor({state:'attached'});
+    if(!await controls.evaluate(element=>element.open))await controls.locator(':scope > summary').click();
     await panel.getByRole('button',{name:'Inspect supplied TrustAnchor …',exact:true}).click();const dialog=page.locator('#qrCodeScanner'),preview=dialog.locator('#qrCodeScannerTrustAnchorPreview');
     await dialog.getByRole('button',{name:'Import',exact:true}).click();await preview.locator('.trustAnchorLoadedData').waitFor();
     for(const id of anchor.keys){const key=preview.locator('.anchorKeyTrustKey[data-key-id="'+id+'"]');await key.locator('[data-action=accept-key]').click();await key.locator('[data-action=confirm-key]').click();await key.locator('[data-key-trust=manual]').waitFor();}

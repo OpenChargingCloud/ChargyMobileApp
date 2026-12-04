@@ -50,6 +50,7 @@ try{
         document.querySelector('#startPage').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:transfer}));},text);await openMobileSession(page);
         if(previous!==null){await page.waitForFunction(element=>!element.isConnected,previous);await previous.dispose();}await page.locator('.sessionPOI').waitFor();}
     async function authorize(page){const panel=page.locator('.sessionPOI'),details=panel.locator('.sessionPOIDetails');
+        await panel.locator('button').filter({hasText:'Inspect supplied TrustAnchor …'}).waitFor({state:'attached'});
         if(!await details.evaluate(element=>element.open))await details.locator(':scope > summary').click();
         await panel.getByRole('button',{name:'Inspect supplied TrustAnchor …',exact:true}).click();const dialog=page.locator('#qrCodeScanner'),preview=dialog.locator('#qrCodeScannerTrustAnchorPreview');
         await dialog.getByRole('button',{name:'Import',exact:true}).click();await preview.locator('.trustAnchorLoadedData').waitFor();
