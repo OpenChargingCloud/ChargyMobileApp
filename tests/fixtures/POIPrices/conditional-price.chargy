@@ -13,8 +13,8 @@
     "lat": 50.9271,
     "lng": 11.5892
   },
-  "ocmfBegin": "OCMF|{\"FV\":\"1.0\",\"GI\":\"Chargy POI demo\",\"GS\":\"DEMO-GATEWAY-001\",\"GV\":\"1.0\",\"PG\":\"T42\",\"MV\":\"Chargy\",\"MM\":\"Demo meter\",\"MS\":\"CHARGY-POI-METER-001\",\"MF\":\"1.0\",\"IS\":true,\"IL\":\"VERIFIED\",\"IF\":[\"OCPP_AUTH\"],\"IT\":\"NONE\",\"ID\":\"ADHOC-PRICE-DEMO\",\"CT\":\"EVSEID\",\"CI\":\"DE*POI*E1*1\",\"TT\":\"001;EUR;0;35;0;0\",\"RD\":[{\"TM\":\"2026-06-01T10:00:00,000+0000 S\",\"TX\":\"B\",\"RV\":1000,\"RI\":\"1-b:1.8.0\",\"RU\":\"kWh\",\"RT\":\"AC\",\"EF\":\"\",\"ST\":\"G\"}]}|{\"SA\":\"ECDSA-secp256r1-SHA256\",\"SE\":\"hex\",\"SD\":\"3044022100F21EE3D488D029123774791573DD61DF99857E58944820D80A7A9FD93FD252F4021F18EFC41B9585DAADDDAD5B271988E302D0AF6D7376196B20F5F96DD91360FC\"}",
-  "ocmfEnd": "OCMF|{\"FV\":\"1.0\",\"GI\":\"Chargy POI demo\",\"GS\":\"DEMO-GATEWAY-001\",\"GV\":\"1.0\",\"PG\":\"T42\",\"MV\":\"Chargy\",\"MM\":\"Demo meter\",\"MS\":\"CHARGY-POI-METER-001\",\"MF\":\"1.0\",\"IS\":true,\"IL\":\"VERIFIED\",\"IF\":[\"OCPP_AUTH\"],\"IT\":\"NONE\",\"ID\":\"ADHOC-PRICE-DEMO\",\"CT\":\"EVSEID\",\"CI\":\"DE*POI*E1*1\",\"TT\":\"001;EUR;0;35;0;0\",\"RD\":[{\"TM\":\"2026-06-01T10:30:00,000+0000 S\",\"TX\":\"E\",\"RV\":1011,\"RI\":\"1-b:1.8.0\",\"RU\":\"kWh\",\"RT\":\"AC\",\"EF\":\"\",\"ST\":\"G\"}]}|{\"SA\":\"ECDSA-secp256r1-SHA256\",\"SE\":\"hex\",\"SD\":\"3045022100C7C5B54BC2E8B8631D8420028ABEEE17F3C7A3BB2556B87943359959DE6241130220073BEC3BA14AA03AFA9EB1F0C6D3912985F60223C417FB70B0519396D4910154\"}",
+  "ocmfBegin": "OCMF|{\"FV\":\"1.0\",\"GI\":\"Chargy POI demo\",\"GS\":\"DEMO-GATEWAY-001\",\"GV\":\"1.0\",\"PG\":\"T42\",\"MV\":\"Chargy\",\"MM\":\"Demo meter\",\"MS\":\"CHARGY-POI-METER-001\",\"MF\":\"1.0\",\"IS\":true,\"IL\":\"VERIFIED\",\"IF\":[\"OCPP_AUTH\"],\"IT\":\"NONE\",\"ID\":\"ADHOC-PRICE-DEMO\",\"CT\":\"EVSEID\",\"CI\":\"DE*POI*E1*1\",\"TT\":\"001;EUR;0;35;0;0\",\"RD\":[{\"TM\":\"2026-06-01T10:00:00,000+0000 S\",\"TX\":\"B\",\"RV\":1000,\"RI\":\"1-b:1.8.0\",\"RU\":\"kWh\",\"RT\":\"AC\",\"EF\":\"\",\"ST\":\"G\"}]}|{\"SA\":\"ECDSA-secp256r1-SHA256\",\"SE\":\"hex\",\"SD\":\"304502204610408FE371FE4EA2B27DB02A3FDA50E3F7A89F7909CB4770D05F95BF94CD58022100A7F731A22393C4B7BEC3E455087C9DA7134B888F38E188D61023AEBE7F89C72A\"}",
+  "ocmfEnd": "OCMF|{\"FV\":\"1.0\",\"GI\":\"Chargy POI demo\",\"GS\":\"DEMO-GATEWAY-001\",\"GV\":\"1.0\",\"PG\":\"T42\",\"MV\":\"Chargy\",\"MM\":\"Demo meter\",\"MS\":\"CHARGY-POI-METER-001\",\"MF\":\"1.0\",\"IS\":true,\"IL\":\"VERIFIED\",\"IF\":[\"OCPP_AUTH\"],\"IT\":\"NONE\",\"ID\":\"ADHOC-PRICE-DEMO\",\"CT\":\"EVSEID\",\"CI\":\"DE*POI*E1*1\",\"TT\":\"001;EUR;0;35;0;0\",\"RD\":[{\"TM\":\"2026-06-01T10:30:00,000+0000 S\",\"TX\":\"E\",\"RV\":1011,\"RI\":\"1-b:1.8.0\",\"RU\":\"kWh\",\"RT\":\"AC\",\"EF\":\"\",\"ST\":\"G\"}]}|{\"SA\":\"ECDSA-secp256r1-SHA256\",\"SE\":\"hex\",\"SD\":\"3045022100F3BD815D56C2DAEE1B57528B24F8C654089598E1CD4B8FD9F078EF4D29AEE7540220352FBEAE3729CBC956019A80D7DD38CB2F919E84834FFAA41B3C3AC2C7A99D9B\"}",
   "poiEvidence": {
     "@context": "https://open.charging.cloud/contexts/chargy/poiEvidence/v1",
     "EVSEId": "DE*POI*E1*1",
@@ -384,7 +384,7 @@
           },
           "commitProof": {
             "@context": "https://open.charging.cloud/contexts/wwcp/roamingNetwork/checkpointProof/v1",
-            "checkpointId": "23093c57d7ef393aa2605ab1448ebc38c561c86f159cb251b0046b5753127e1d",
+            "checkpointId": "0461641cdb2cf799f80c80d090fe6a55b714d6ef099942bcc8e3fe933630c39a",
             "leaf": {
               "commitId": "69c84c0a1303fb9291ce908d44aeaf8e9db83faa08a24876c47394a5b1124c18",
               "eTags": [
@@ -416,7 +416,7 @@
           "checkpoints": [
             {
               "checkpoint": {
-                "@id": "23093c57d7ef393aa2605ab1448ebc38c561c86f159cb251b0046b5753127e1d",
+                "@id": "0461641cdb2cf799f80c80d090fe6a55b714d6ef099942bcc8e3fe933630c39a",
                 "@context": "https://open.charging.cloud/contexts/wwcp/roamingNetwork/checkpoint/v1",
                 "roamingNetworkId": "CHARGY-POI-DEMO",
                 "epoch": 1,
@@ -448,7 +448,7 @@
                   "@size": 1
                 },
                 "priceStatements": {
-                  "@merkleRoot": "fad17158bf66a3b638aa3fdce3bc2bcb1444651727a4d98e263145a10bb10e8e",
+                  "@merkleRoot": "a8f1ed01959727a6a60e96e5678661cd6b8a1d8b3261ad42852db1e802e8f304",
                   "@size": 1
                 },
                 "createdAt": "2026-06-02T10:00:00.000Z",
@@ -459,7 +459,7 @@
                     "signedAt": "2026-06-02T10:00:00.000Z",
                     "algorithm": "Ed25519",
                     "keyId": "b6b112c5e7c8b3e9f630ceba38a7b2b46828d0cf3d932b7b0d992fb2299026c6",
-                    "value": "0Dj/3BvgvQNB9tBRE91hpgESj6yq4eamHMmXfY5TC3+apjHOnwKabxZovez1wzd1EE38GWlUC0Y8dGZWU82LBg=="
+                    "value": "VXSYVab1HiZ6X24nAdYNEMqZlxWMm6LWqCp5AdFFrynM7XaZqTKtkRplXeH0NBiBtpHbeAfT5mFGH3mv43q6CQ=="
                   },
                   {
                     "role": "roamingNetworkOperator",
@@ -467,7 +467,7 @@
                     "signedAt": "2026-06-02T10:00:00.000Z",
                     "algorithm": "Ed25519",
                     "keyId": "e390e8d9949a5bd60b036132621265eeb93474b5b8da1ae3660740eaad5e8ae7",
-                    "value": "NSPwtD7TjyrT45m2KjXMvVRVuO1LcJw6Quvk2PpNNie9Q2czFsIiWMaCAVsGbaNrpAdCSbWt2eN9pNSfPzQqCA=="
+                    "value": "mE3C0g334GUpieuY/mOj78SgHUP4JEJjaPYVhCMK2A6CbncI+5SG6w/B5VpzTuPrXYDoGc0rm7hJXMTeWwhEBQ=="
                   },
                   {
                     "role": "witness",
@@ -475,7 +475,7 @@
                     "signedAt": "2026-06-02T10:00:00.000Z",
                     "algorithm": "Ed25519",
                     "keyId": "3a3d7c5d05402ef4b7f95bb77e37b2b7084912abda42a446d26e6e046131405d",
-                    "value": "jFusFHaas8B6/k4Gbvp+m98saR2q6kHVoGDx8EEUau50gTMxNv4UYl9yqz+ooPJo83SQwgv/oXn1ZTxfiNLpDA=="
+                    "value": "Pu+Uk6P4EZxdZq2FXBmLJyVMq3eJZRzVM4iJX8oH/tvRGg2XnO1fJC3m8+6dRDFfg2vNzzAs9iN8dHbOrjT2Bg=="
                   }
                 ]
               },
@@ -862,7 +862,7 @@
                       }
                     ],
                     "restrictions": {
-                      "max_kwh": 5
+                      "maxEnergy": 5
                     }
                   }
                 ]
@@ -877,7 +877,7 @@
           "signer": "DE*POI",
           "algorithm": "Ed25519",
           "keyId": "d423a82879e62cfb33fc10d72b218b28b5656053233a9cd125952bd32053d393",
-          "value": "yugr5eEOyCIUY1S15Ghk2LFR+2ALBI8BDDYBH+UfKYokKOZ8LufExyFuREDhKAfnIbzN203ov95JOPLJNNXWAg=="
+          "value": "hfb/zi25X4fJSJVumtkxAmtwaa433zJyK1C+vy8fIojL0Ml8ZBene9fR9BYR8JUWOPKqBzjNzSrx/Qcv/K8sBg=="
         }
       ],
       "agreement": {
@@ -886,10 +886,10 @@
         "EVSEId": "DE*POI*E1*1",
         "meterSerialNumber": "CHARGY-POI-METER-001",
         "chargingStarted": "2026-06-01T10:00:00.000Z",
-        "startDocumentSHA256": "c26429c2cbb06d4996d61296407a38566355da54ad1a923539c8a2fa57390d49",
+        "startDocumentSHA256": "fea863be94e851e4769b88416ee1ce68430c52ac11f4093359b66bbe99d6a899",
         "chargingMode": "adhoc",
         "chargingTariffId": "DE*POI*T1",
-        "priceStatementDigest": "3f9d97506d3ce7056baf626d221ffb726cb54328445eb94866696f8550f56def",
+        "priceStatementDigest": "d843e09db2ebd64b8bff423e5414cd4db7872f660d178de663dcad36aed29d5d",
         "priceBinding": "fixed-at-start",
         "pricingProfile": "chargy-gross-rates/v1",
         "role": "chargingStationOperator",
@@ -897,12 +897,12 @@
         "signedAt": "2026-06-01T10:01:00.000Z",
         "algorithm": "Ed25519",
         "keyId": "d423a82879e62cfb33fc10d72b218b28b5656053233a9cd125952bd32053d393",
-        "value": "443Ib6s6KY+nE9lg1SqMd1hwpO4OGElBMJdltRnnYhyym3aq6ZD288sRzhRqh7eShJD/XWyhK9jHZJTd83jtDw=="
+        "value": "Ux1Ea8NfdSdkXcGkJ6fgLHI3SGoezKgEB9nMGBd2h0hXjG5nIanrhEAmIlwo00udQY12Nh98/rv2UNB0T1t3AA=="
       },
       "priceStatementProofs": [
         {
           "@context": "https://open.charging.cloud/contexts/wwcp/roamingNetwork/priceStatementProof/v1",
-          "checkpointId": "23093c57d7ef393aa2605ab1448ebc38c561c86f159cb251b0046b5753127e1d",
+          "checkpointId": "0461641cdb2cf799f80c80d090fe6a55b714d6ef099942bcc8e3fe933630c39a",
           "priceStatement": {
             "@context": "https://open.charging.cloud/contexts/wwcp/roamingNetwork/priceStatement/v1",
             "roamingNetworkId": "CHARGY-POI-DEMO",
@@ -922,7 +922,7 @@
                         }
                       ],
                       "restrictions": {
-                        "max_kwh": 5
+                        "maxEnergy": 5
                       }
                     }
                   ]
@@ -937,7 +937,7 @@
             "signer": "DE*POI",
             "algorithm": "Ed25519",
             "keyId": "d423a82879e62cfb33fc10d72b218b28b5656053233a9cd125952bd32053d393",
-            "value": "yugr5eEOyCIUY1S15Ghk2LFR+2ALBI8BDDYBH+UfKYokKOZ8LufExyFuREDhKAfnIbzN203ov95JOPLJNNXWAg=="
+            "value": "hfb/zi25X4fJSJVumtkxAmtwaa433zJyK1C+vy8fIojL0Ml8ZBene9fR9BYR8JUWOPKqBzjNzSrx/Qcv/K8sBg=="
           },
           "@index": 0,
           "@size": 1,
@@ -947,7 +947,7 @@
       "checkpoints": [
         {
           "checkpoint": {
-            "@id": "23093c57d7ef393aa2605ab1448ebc38c561c86f159cb251b0046b5753127e1d",
+            "@id": "0461641cdb2cf799f80c80d090fe6a55b714d6ef099942bcc8e3fe933630c39a",
             "@context": "https://open.charging.cloud/contexts/wwcp/roamingNetwork/checkpoint/v1",
             "roamingNetworkId": "CHARGY-POI-DEMO",
             "epoch": 1,
@@ -979,7 +979,7 @@
               "@size": 1
             },
             "priceStatements": {
-              "@merkleRoot": "fad17158bf66a3b638aa3fdce3bc2bcb1444651727a4d98e263145a10bb10e8e",
+              "@merkleRoot": "a8f1ed01959727a6a60e96e5678661cd6b8a1d8b3261ad42852db1e802e8f304",
               "@size": 1
             },
             "createdAt": "2026-06-02T10:00:00.000Z",
@@ -990,7 +990,7 @@
                 "signedAt": "2026-06-02T10:00:00.000Z",
                 "algorithm": "Ed25519",
                 "keyId": "b6b112c5e7c8b3e9f630ceba38a7b2b46828d0cf3d932b7b0d992fb2299026c6",
-                "value": "0Dj/3BvgvQNB9tBRE91hpgESj6yq4eamHMmXfY5TC3+apjHOnwKabxZovez1wzd1EE38GWlUC0Y8dGZWU82LBg=="
+                "value": "VXSYVab1HiZ6X24nAdYNEMqZlxWMm6LWqCp5AdFFrynM7XaZqTKtkRplXeH0NBiBtpHbeAfT5mFGH3mv43q6CQ=="
               },
               {
                 "role": "roamingNetworkOperator",
@@ -998,7 +998,7 @@
                 "signedAt": "2026-06-02T10:00:00.000Z",
                 "algorithm": "Ed25519",
                 "keyId": "e390e8d9949a5bd60b036132621265eeb93474b5b8da1ae3660740eaad5e8ae7",
-                "value": "NSPwtD7TjyrT45m2KjXMvVRVuO1LcJw6Quvk2PpNNie9Q2czFsIiWMaCAVsGbaNrpAdCSbWt2eN9pNSfPzQqCA=="
+                "value": "mE3C0g334GUpieuY/mOj78SgHUP4JEJjaPYVhCMK2A6CbncI+5SG6w/B5VpzTuPrXYDoGc0rm7hJXMTeWwhEBQ=="
               },
               {
                 "role": "witness",
@@ -1006,7 +1006,7 @@
                 "signedAt": "2026-06-02T10:00:00.000Z",
                 "algorithm": "Ed25519",
                 "keyId": "3a3d7c5d05402ef4b7f95bb77e37b2b7084912abda42a446d26e6e046131405d",
-                "value": "jFusFHaas8B6/k4Gbvp+m98saR2q6kHVoGDx8EEUau50gTMxNv4UYl9yqz+ooPJo83SQwgv/oXn1ZTxfiNLpDA=="
+                "value": "Pu+Uk6P4EZxdZq2FXBmLJyVMq3eJZRzVM4iJX8oH/tvRGg2XnO1fJC3m8+6dRDFfg2vNzzAs9iN8dHbOrjT2Bg=="
               }
             ]
           },

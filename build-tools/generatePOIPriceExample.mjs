@@ -95,7 +95,7 @@ const files={
     'invalid-signature.chargy':make({statements:items=>[{...items[0],value:items[0].value.slice(0,-4)+'AAAA'}],missingAgreement:true,missingProof:true}),
     'wrong-evse.chargy':make({statements:(items,key)=>[reprice(items[0],key,{entityId:'DE*POI*E9*1'})],missingProof:true}),
     'expired-price.chargy':make({statements:(items,key)=>[reprice(items[0],key,{validUntil:iso(start-1)})]}),
-    'foreign-tariff.chargy':make({statements:(items,key)=>{const status=clone(items[0].priceStatus);status.prices[0].chargingTariffId='DE*POI*FOREIGN';return [reprice(items[0],key,{priceStatus:status})];}}),
+    'foreign-tariff.chargy':make({statements:(items,key)=>{const status=clone(items[0].priceStatus);status.prices[0].chargingTariffId='DE*POI*T99';return [reprice(items[0],key,{priceStatus:status})];}}),
     'unauthorized-key.chargy':make({usages:['infrastructure']}),
     'wrong-session.chargy':make({agreement:{startDocumentSHA256:'ff'.repeat(32)}}),
     'contract-mode.chargy':make({agreement:{chargingMode:'contract'}}),
@@ -106,7 +106,7 @@ const files={
     'split-price-chain.chargy':make({missingProof:true,statements:(items,key)=>{const status=clone(items[0].priceStatus);status.prices[0].elements[0].priceComponents[0].price=parseJSON('0.45');return [...items,reprice(items[0],key,{priceStatus:status})];}}),
     'broken-price-chain.chargy':make({missingProof:true,statements:(items,key)=>[...items,reprice(items[0],key,{sequence:1,previous:'ff'.repeat(32),validFrom:iso(start-1000)})]}),
     'ambiguous-offers.chargy':make({missingProof:true,missingAgreement:true,statements:(items,key)=>[...items,reprice(items[0],key,{entityType:'ChargingPool',entityId:'DE*POI*P1'})]}),
-    'conditional-price.chargy':make({statements:(items,key)=>{const status=clone(items[0].priceStatus);status.prices[0].elements[0].restrictions={max_kwh:5};return [reprice(items[0],key,{priceStatus:status})];}})
+    'conditional-price.chargy':make({statements:(items,key)=>{const status=clone(items[0].priceStatus);status.prices[0].elements[0].restrictions={maxEnergy:5};return [reprice(items[0],key,{priceStatus:status})];}})
 };
 const hashes={};for(const[name,value]of Object.entries(files)){const text=prettyJSON(value)+'\n';await writeFile(path.join(output,name),text);hashes[name]=hash(Buffer.from(text));}
 await writeFile(path.join(output,'provenance.json'),JSON.stringify({generator:'build-tools/generatePOIPriceExample.mjs',evaluatedAt:'2026-11-01T00:16:21.000Z',chargingStarted:iso(start),checkpointAt:iso(start+86400000),evseId,
