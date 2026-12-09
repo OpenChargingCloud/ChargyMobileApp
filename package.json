@@ -90,7 +90,7 @@
   "devDependencies": {
     "@cyclonedx/cyclonedx-npm": "^7.0.1",
     "@eslint/js": "^10.0.1",
-    "@oozcitak/dom": "^3.0.1",
+    "@oozcitak/dom": "^5.1.0",
     "@open-charging-cloud/wwcp-poi": "^0.7.0",
     "@types/leaflet": "^1.9.23",
     "@types/leaflet.awesome-markers": "^2.0.29",
