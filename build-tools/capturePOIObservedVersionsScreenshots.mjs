@@ -127,9 +127,13 @@ try{
     assert.match(await page.locator('.poiStationFailure').textContent(),/rollback/);assert.equal(await page.locator('.poiStationVerdict[data-state=valid]').count(),0);await capture(3,page.locator('.poiStationFailure'));
     // Genuine concurrent submissions serialize in one IndexedDB read/compare/write transaction.
     await resetObservedPOIHistory(page);await Promise.all([drop(page,archive1),drop(other,await fixture('checkpoint-fork-1.chargy'))]);
-    await page.waitForFunction(()=>document.querySelector('.sessionPriceResult')?.getAttribute('data-state')!=='pending');
-    await other.waitForFunction(()=>document.querySelector('.sessionPriceResult')?.getAttribute('data-state')!=='pending');
-    assert.ok((await readJournal(page))[0].state.conflicts.some(item=>item.kind==='checkpoint'));
+    // Both results must exist and be settled: a missing element is not "not pending".
+    await page.locator('.sessionPriceResult[data-state]:not([data-state=pending])').waitFor();
+    await other.locator('.sessionPriceResult[data-state]:not([data-state=pending])').waitFor();
+    // The journal commit may land just after the UI settles; poll it, bounded.
+    const hasCheckpointConflict=async()=>(await readJournal(page))[0]?.state.conflicts.some(item=>item.kind==='checkpoint')===true;
+    for(const deadline=Date.now()+10_000;!await hasCheckpointConflict()&&Date.now()<deadline;)await page.waitForTimeout(100);
+    assert.ok(await hasCheckpointConflict(),'concurrent submissions must record a checkpoint conflict');
     const management=await enter(page,'Observed versions');await capture(4,management);
     await management.locator('[data-action=reset-observations]').click();await management.locator('[data-action=confirm-reset-observations]').waitFor();await capture(5,management);
     await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await capture(6,management);await page.setViewportSize(viewport);
