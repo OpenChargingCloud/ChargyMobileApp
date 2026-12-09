@@ -32,15 +32,30 @@ describe("CryptoUtils", () => {
         "ML-DSA-87"
     ] as const)("signs and verifies with the %s provider", algorithm => {
 
+        // RFC 8032: Ed25519ctx requires a non-empty context.
+        const options   = algorithm === "Ed25519ctx"
+                              ? { context: new TextEncoder().encode("ChargyMobile/provider-test/v1") }
+                              : undefined;
         const suite     = getSignatureSuite(algorithm);
         const keyPair   = suite.generateKeyPair();
         const message   = new TextEncoder().encode("Chargy signature provider test");
-        const signature = suite.sign(message, keyPair.privateKey);
+        const signature = suite.sign(message, keyPair.privateKey, options);
         const publicKey = keyPair.publicKey ?? suite.getPublicKey(keyPair.privateKey);
 
         expect(suite.isValidPublicKey(publicKey)).toBe(true);
-        expect(suite.verify(message, signature, publicKey)).toBe(true);
-        expect(suite.verify(new TextEncoder().encode("tampered"), signature, publicKey)).toBe(false);
+        expect(suite.verify(message, signature, publicKey, options)).toBe(true);
+        expect(suite.verify(new TextEncoder().encode("tampered"), signature, publicKey, options)).toBe(false);
+
+    });
+
+    test("rejects Ed25519ctx without a context", () => {
+
+        const suite   = getSignatureSuite("Ed25519ctx");
+        const keyPair = suite.generateKeyPair();
+        const message = new TextEncoder().encode("Chargy signature provider test");
+
+        expect(() => suite.sign(message, keyPair.privateKey)).toThrow(TypeError);
+        expect(() => suite.sign(message, keyPair.privateKey, { context: new Uint8Array(0) })).toThrow(TypeError);
 
     });
 
