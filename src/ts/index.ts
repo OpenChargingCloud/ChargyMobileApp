@@ -1420,7 +1420,7 @@ export default class App {
       chargyCoreVersion: __CHARGY_CORE_VERSION__ || corePackageJson.version,
       totp: version(__APP_PACKAGE__.dependencies['@open-charging-cloud/totp']),
       vanaheimrCOSE: __NPM_PACKAGE_VERSIONS__['@vanaheimr/cose'] ?? '',
-      vanaheimrMetrologicalCBOR: version(__APP_PACKAGE__.dependencies['@vanaheimr/metrological-cbor']),
+      vanaheimrMetrologicalCBOR: __NPM_PACKAGE_VERSIONS__['@vanaheimr/metrological-cbor'] ?? '',
       nobleHashes: __NPM_PACKAGE_VERSIONS__['@noble/hashes'] ?? '',
       typeScript: version(__APP_PACKAGE__.devDependencies.typescript), SASS: version(__APP_PACKAGE__.devDependencies.sass),
       cordova: version(__APP_PACKAGE__.devDependencies.cordova),

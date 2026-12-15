@@ -147,7 +147,7 @@ try {
     for(const [name,state,applicability,publication] of [
         ['decimal-price','valid','bound','valid'],['empty-prices','warning','missing','missing'],
         ['missing-agreement','warning','unbound','valid'],['invalid-signature','invalid','invalid','missing'],
-        ['wrong-evse','invalid','invalid','missing'],['expired-price','warning','missing','missing'],
+        ['wrong-evse','invalid','invalid','missing'],['expired-price','invalid','missing','missing'],
         ['foreign-tariff','invalid','invalid','missing'],['unauthorized-key','invalid','invalid','missing'],
         ['wrong-session','invalid','invalid','missing'],['contract-mode','warning','unsupported','valid'],
         ['variable-binding','warning','unsupported','valid'],['split-price-chain','invalid','invalid','missing'],
@@ -160,6 +160,8 @@ try {
         assert.equal(await price.getAttribute('data-applicability'),applicability,name);
         assert.equal(await price.getAttribute('data-publication'),publication,name);
         if(name==='decimal-price')assert.match(await price.textContent(),/0\.3500 EUR\/kWh/);
+        // WWCP/POI 0.8: an offer expired before charging start is an invalid agreement, named by its own line.
+        if(name==='expired-price')assert.match(await price.textContent(),/❌ Price agreement invalid/);
         if(name==='signed-rate-conflict')await capturePrice(4);
         if(name==='missing-publication')await capturePrice(5);
     }

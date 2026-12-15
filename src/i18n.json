@@ -84,6 +84,7 @@
     "poiPriceMissing":{"de":"Keine Preisnachweise vorhanden. Laden erfolgt erst auf Ihren Klick von den Quellen des gewählten Trust Anchors.","en":"No price evidence supplied. Download starts on your click, from the selected TrustAnchor sources."},
     "poiPriceDefinitionValid":{"de":"Statische Tarifdefinitionen vom RNO bestätigt","en":"Static tariff definitions authenticated by the RNO"},
     "poiPriceSignaturesValid":{"de":"CPO-Preissignaturen und Schlüsselberechtigungen gültig","en":"CPO price signatures and key permissions valid"},
+    "poiPriceAgreementInvalid":{"de":"Preisvereinbarung ungültig, z. B. Angebot zum Ladebeginn nicht mehr gültig","en":"Price agreement invalid, e.g. the offer was no longer valid at charging start"},
     "poiPriceSignaturesInvalid":{"de":"CPO-Preissignaturen oder Schlüsselberechtigungen ungültig","en":"CPO price signatures or key permissions invalid"},
     "poiPriceStartValid":{"de":"Original-Startmesswert mit historisch zugeordnetem Zählerschlüssel bestätigt","en":"Original start reading verified with its historically associated meter key"},
     "poiPriceStartUnproven":{"de":"Original-Startmesswert nicht bestätigt","en":"Original start reading not verified"},
