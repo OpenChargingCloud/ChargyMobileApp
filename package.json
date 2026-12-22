@@ -22,6 +22,7 @@
     "bundle:production": "node build-tools/bundleProduction.mjs",
     "docs:screenshots": "npm run bundle:production && npm run docs:screenshots:capture",
     "docs:screenshots:capture": "node build-tools/captureTrustScreenshots.mjs",
+    "verify:verification-reports": "node build-tools/verifyVerificationReports.mjs",
     "docs:validate:poi-live": "node build-tools/validatePoiLiveUseCaseExamples.mjs",
     "docs:screenshots:poi-live": "npm run bundle:production && npm run docs:screenshots:poi-live:capture",
     "docs:screenshots:poi-live:capture": "node build-tools/capturePoiLiveUseCaseScreenshots.mjs",
@@ -102,6 +103,7 @@
     "ajv-formats": "^3.0.1",
     "ajv-formats-draft2019": "^1.6.1",
     "chargy-clipboard": "file:cordova-plugins/chargy-clipboard",
+    "chargy-save-file": "file:cordova-plugins/chargy-save-file",
     "cordova": "^13.0.0",
     "cordova-android": "^15.1.0",
     "cordova-browser": "^7.0.0",
@@ -136,7 +138,8 @@
       "cordova-plugin-network-information": {},
       "cordova-plugin-android-permissions": {},
       "cordova-plugin-inappbrowser": {},
-      "chargy-clipboard": {}
+      "chargy-clipboard": {},
+      "chargy-save-file": {}
     },
     "platforms": [
       "ios",

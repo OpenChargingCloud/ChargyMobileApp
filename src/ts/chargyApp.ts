@@ -98,6 +98,16 @@ import {
 }                                      from './liveLinkStatus';
 import type { LiveLinkOverallState }   from './liveLinkStatus';
 import { requestLiveLink, type LiveLinkPollFailure } from './liveLinkPolling';
+import { appVersion, buildCommit, currentApplicationIdentity, guiVersion } from './applicationIdentity';
+import { saveFile, type SavableFile }  from './saveFile';
+import { selectVerificationReport, type VerificationReportKind } from './verificationReportFiles';
+import {
+    captureReportInputs,
+    createVerificationReport,
+    openVerificationReport,
+    renderVerificationReport,
+    type VerificationReportOrigin
+}                                      from './verificationReportPanel';
 import type { TrustAnchorPreview } from './trustAnchorPreview';
 import { TrustStore } from './trustStore';
 import { TrustManagement }             from './trustManagement';
@@ -152,6 +162,8 @@ interface MobileApp {
     issueTrackerPage:       HTMLDivElement;
     aboutPage:              HTMLDivElement;
     cryptoDetailsReturnPage: HTMLDivElement | null;
+    verificationReportPage: HTMLDivElement;
+    verificationReportReturnPage: HTMLDivElement | null;
     map:                    Leaflet.Map;
     showTrustAnchor(preview: TrustAnchorPreview, supplied?: StoredTrustAnchorData, historicalReference?: boolean): void;
     showPage(page: HTMLDivElement): void;
@@ -229,6 +241,14 @@ export default class ChargyApp {
     private readonly sessionPOISources = new WeakMap<object, readonly SessionPOIEvidence[]>();
     private readonly livePOIStates=new WeakMap<object,LivePOIState>();
     private readonly liveOriginalInputs=new WeakMap<object,string>();
+    // Copies of exactly the bytes a record was read from. A record without an entry came from
+    // something that cannot be packaged, so no verification report is offered for it.
+    private readonly verificationInputs = new WeakMap<object, iface.IFileInfo[]>();
+    // The report itself, not its HTML: a language switch draws it again.
+    private currentVerificationReport: { review: chargyLib.VerificationReview,
+                                         kind:   VerificationReportKind,
+                                         origin: VerificationReportOrigin } | null = null;
+    private readonly createVerificationReportButton = document.getElementById('createVerificationReportButton') as HTMLButtonElement;
     private sessionPOIPanel: SessionPOIPanel | null = null;
     private sessionPOIRoot: HTMLElement | null = null;
     private readonly poiStatusNotice = document.getElementById('poiStatusNotice') as HTMLDivElement;
@@ -314,6 +334,8 @@ export default class ChargyApp {
                                          );
 
         this.setUILanguage(language);
+
+        this.createVerificationReportButton.onclick = (): void => { void this.createAndShowVerificationReport(); };
 
         //#region The live link trust dialog
 
@@ -457,6 +479,12 @@ export default class ChargyApp {
     }
 
     public async refreshVisibleContent(): Promise<void> {
+        if (this.app.verificationReportPage.style.display !== 'none' &&
+            this.currentVerificationReport !== null) {
+            this.renderCurrentVerificationReport();
+            return;
+        }
+
         if (this.app.cryptoDetailsPage.style.display !== 'none' &&
             this.currentMeasurementValue != null) {
             await this.showMeasurementCryptoDetails(this.currentMeasurementValue);
@@ -501,14 +529,19 @@ export default class ChargyApp {
 
     //#region Global error handling...
 
+    /** The detail may quote a loaded file, so it is only ever added as text. */
     doGlobalError(text:      string,
-                  context?:  unknown): void
+                  context?:  unknown,
+                  detail?:   string): void
     {
 
         const importantInfo                = document.getElementById("importantInfo")     as HTMLDivElement;
 
         importantInfo.style.display              = 'block';
         importantInfo.innerHTML                  = '<i class="fas fa-times-circle"></i> ' + text;
+
+        if (detail !== undefined)
+            importantInfo.append(' ' + detail);
 
         console.log(text);
         console.log(context);
@@ -544,6 +577,22 @@ export default class ChargyApp {
                                      options?:   DetectionOptions): Promise<boolean> {
 
         const detectionGeneration = ++this.inputDetectionGeneration;
+
+        // A verification report is read and shown, never merged with other input.
+        if (typeof fileInfos !== 'string')
+        {
+            const report = selectVerificationReport(iface.isIFileInfo(fileInfos) ? [ fileInfos ] : fileInfos);
+
+            if (report.outcome === 'ambiguous')
+            {
+                this.doGlobalError(this.chargy.GetLocalizedMessage('verificationReportAlone'));
+                return false;
+            }
+
+            if (report.outcome === 'report')
+                return this.showOpenedVerificationReport(report.file, report.kind);
+        }
+
         const trustAnchor = await findTrustAnchorImport(fileInfos);
         if (detectionGeneration !== this.inputDetectionGeneration || options?.isCurrent !== undefined && !options.isCurrent()) return false;
         if (trustAnchor.kind !== 'other') {
@@ -568,6 +617,9 @@ export default class ChargyApp {
                     ? [fileInfos]
                     : fileInfos;
 
+            // Before anything parses, expands or merges them.
+            const reportInputs = captureReportInputs(normalizedFileInfos);
+
             const result = await this.chargy.DetectAndConvertContentFormat(normalizedFileInfos);
             if (this.poiStatusNotice !== undefined) this.poiStatusNotice.hidden = true;
 
@@ -580,6 +632,8 @@ export default class ChargyApp {
                 // measures through its phenomena; everything below reads the
                 // measurement itself.
                 this.sessionPOISources.set(result, poiEvidence);
+                if (reportInputs !== null)
+                    this.verificationInputs.set(result, reportInputs);
                 this.currentRecord = result;
                 applyRecordPhenomena(result);
 
@@ -699,6 +753,146 @@ export default class ChargyApp {
         return false;
 
     }
+
+    //#region Verification reports
+
+    private showOpenedVerificationReport(file: iface.IFileInfo,
+                                         kind: VerificationReportKind): boolean
+    {
+
+        try
+        {
+            if (file.data === undefined)
+                throw new Error('The file could not be read');
+
+            this.showVerificationReport(openVerificationReport(new Uint8Array(file.data)), kind, 'opened');
+            return true;
+        }
+        catch (exception)
+        {
+            // Our own sentence covers both a damaged file and one from a newer version, which call
+            // for opposite things. Only the library knows which it is, so its words are shown too.
+            this.doGlobalError(this.chargy.GetLocalizedMessage('verificationReportUnreadable'),
+                               exception,
+                               this.chargy.GetLocalizedMessage('verificationReportLibraryMessage') + ' ' + this.errorText(exception));
+            return false;
+        }
+
+    }
+
+    /** Checks the loaded files again, offline, and packages the outcome with this build's identity. */
+    private async createAndShowVerificationReport(): Promise<void>
+    {
+
+        const record = this.currentRecord;
+        const inputs = record === null ? undefined : this.verificationInputs.get(record);
+
+        if (inputs === undefined)
+            return;
+
+        // The user may go elsewhere or load something else meanwhile. A late report must not
+        // take over the screen then.
+        const isCurrent = (): boolean => this.currentRecord === record &&
+                                         this.app.chargingSessionsPage.style.display !== 'none';
+
+        this.createVerificationReportButton.disabled = true;
+
+        try
+        {
+            const identity = await currentApplicationIdentity({
+                                       version:     appVersion,
+                                       commit:      buildCommit,
+                                       guiVersion,
+                                       platformId:  typeof cordova === 'undefined' ? undefined : cordova.platformId,
+                                       userAgent:   window.navigator.userAgent,
+                                       origin:      window.location.origin
+                                   });
+            const review   = await createVerificationReport(inputs, identity, this.chargy.validationRules);
+
+            if (isCurrent())
+                this.showVerificationReport(review, 'vep', 'created');
+        }
+        catch (exception)
+        {
+            if (isCurrent())
+                this.doGlobalError(this.chargy.GetLocalizedMessage('createVerificationReportFailed'),
+                                   exception,
+                                   this.errorText(exception));
+        }
+        finally
+        {
+            this.createVerificationReportButton.disabled = false;
+        }
+
+    }
+
+    private showVerificationReport(review: chargyLib.VerificationReview,
+                                   kind:   VerificationReportKind,
+                                   origin: VerificationReportOrigin): void
+    {
+        this.currentVerificationReport = { review, kind, origin };
+        this.renderCurrentVerificationReport();
+        this.poiStatusNotice.hidden = true;
+        // A created report leads back to its sessions, an opened one to the start page.
+        this.app.verificationReportReturnPage = origin === 'created' ? this.app.chargingSessionsPage : null;
+        this.app.showPage(this.app.verificationReportPage);
+        window.scrollTo(0, 0);
+    }
+
+    private renderCurrentVerificationReport(): void
+    {
+
+        const current = this.currentVerificationReport;
+
+        if (current === null)
+            return;
+
+        const content = this.app.verificationReportPage.querySelector('#verificationReportContent') as HTMLDivElement;
+
+        content.replaceChildren(renderVerificationReport(current.review, document, {
+            language:       this.UILanguage,
+            kind:           current.kind,
+            origin:         current.origin,
+            localize:       (key): string => this.chargy.GetLocalizedMessage(key),
+            // What an opened report is, it says itself.
+            ...(current.origin === 'created'
+                    ? { note: this.chargy.GetLocalizedMessage('verificationReportCreatedNote') }
+                    : {}),
+            // The report view shows the message of whatever is thrown here beside its buttons.
+            onExport:       (file): Promise<void> => this.saveOrThrow(file),
+            replayOptions:  () => ({
+                                trust:         { allowUnsigned: true },
+                                verification:  { validationRules: this.chargy.validationRules }
+                            })
+        }));
+
+    }
+
+    private async saveOrThrow(file: SavableFile): Promise<void>
+    {
+
+        let outcome: Awaited<ReturnType<typeof saveFile>>;
+
+        try
+        {
+            outcome = await saveFile(file);
+        }
+        catch (exception)
+        {
+            throw new Error(this.chargy.GetLocalizedMessage('saveFileFailed') + ' ' + this.errorText(exception), { cause: exception });
+        }
+
+        if (outcome === 'cancelled')
+            throw new Error(this.chargy.GetLocalizedMessage('saveFileCancelled'));
+
+    }
+
+    private errorText(exception: unknown): string
+    {
+        return exception instanceof Error ? exception.message : String(exception);
+    }
+
+    //#endregion
 
     private processChargeTransparencyRecord(CTR: chargeTransparencyRecord.IChargeTransparencyRecord): void
     {
@@ -855,6 +1049,7 @@ export default class ChargyApp {
         //#region Show CTR infos
 
         this.app.showPage(this.app.chargingSessionsPage);
+        this.createVerificationReportButton.hidden = !this.verificationInputs.has(CTR);
 
         if (CTR.description) {
             const descriptionDiv = this.app.chargingSessionsPage.querySelector('#description') as HTMLDivElement;
@@ -3666,16 +3861,17 @@ export default class ChargyApp {
 
     public refreshTrustManagement(): void { this.trustManagement.refresh(); }
     public refreshSessionPOI(): void { void this.sessionPOIPanel?.mount(); }
-    public exportCurrentSession(): void {
+    public async exportCurrentSession(): Promise<void> {
         const owner = this.currentLiveLink ?? this.currentRecord;
         const record = this.currentLiveLink === null ? this.currentRecord : this.currentLiveLinkMeterValues;
         if (record === null || owner === null) return;
         const json = this.getChargeTransparencyRecordExportJSON(record, owner);
-        const url = URL.createObjectURL(new Blob([json], { type: 'application/json;charset=utf-8' }));
-        const link = document.createElement('a');
-        link.href = url; link.download = 'chargy-export.chargy';
-        document.body.appendChild(link); link.click(); link.remove();
-        window.setTimeout(() => { URL.revokeObjectURL(url); }, 1000);
+        try {
+            await saveFile({ name: 'chargy-export.chargy', mediaType: 'application/json;charset=utf-8', data: new TextEncoder().encode(json) });
+        }
+        catch (exception) {
+            this.doGlobalError(this.chargy.GetLocalizedMessage('saveFileFailed'), exception, this.errorText(exception));
+        }
     }
     private clearPOIView(): void {
         this.sessionPOIPanel?.dispose(); this.sessionPOIPanel = null;

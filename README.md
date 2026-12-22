@@ -82,6 +82,13 @@ trust succession and witness policy are managed in the same settings section.
 See the [mobile port guide](documentation/WWCP-POI-Mobile-Port.md) for the source
 revision, supported flows, reproducible checks and the published shared packages.
 
+## Verification reports
+
+Loaded charging sessions can be packaged as a Verification Evidence Package
+(`.vep`): the original files together with a report that others can replay
+offline. The app also opens such packages and their long-term chains (`.vepl`).
+See the [verification report guide](documentation/VerificationReports.md).
+
 ## Building from Source
 
 Chargy Mobile is an [Apache Cordova](https://cordova.apache.org) application

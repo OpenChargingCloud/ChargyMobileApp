@@ -1,0 +1,149 @@
+{
+  "step1-export.vep": {
+    "opens": true,
+    "manifestSignature": "unsigned",
+    "createdAt": "2026-11-02T10:00:00.000Z",
+    "software": {
+      "name": "@open-charging-cloud/chargy-core",
+      "version": "0.27.0"
+    },
+    "application": {
+      "name": "ChargyWebApp",
+      "version": "1.6.0",
+      "commit": null
+    },
+    "buildDigest": "SHA-512:7a58ff307e43c83673bae55725b79f80d2962cf0ac636851e3d6c8e70d5b865ca570241f813b01ec7167a3841325fcb013889d6056d883780dc0407edb706ba5",
+    "replay": {
+      "findingsMatch": true,
+      "policyMatches": true,
+      "differences": []
+    }
+  },
+  "step1-deviating.vep": {
+    "opens": true,
+    "manifestSignature": "unsigned",
+    "createdAt": "2026-11-02T10:00:00.000Z",
+    "software": {
+      "name": "@open-charging-cloud/chargy-core",
+      "version": "0.27.0"
+    },
+    "application": {
+      "name": "ChargyWebApp",
+      "version": "1.6.0",
+      "commit": null
+    },
+    "buildDigest": "SHA-512:7a58ff307e43c83673bae55725b79f80d2962cf0ac636851e3d6c8e70d5b865ca570241f813b01ec7167a3841325fcb013889d6056d883780dc0407edb706ba5",
+    "replay": {
+      "findingsMatch": false,
+      "policyMatches": false,
+      "differences": [
+        "/@context",
+        "/policy/meterKeyTrustSha256",
+        "/policySha256",
+        "/sessions/0/dimensions/keyTrust",
+        "/sessions/0/dimensions/keyEvidence"
+      ]
+    }
+  },
+  "step1-tampered.vep": {
+    "opens": false,
+    "error": "VEP input differs from report: inputs/0001.bin"
+  },
+  "step2-endorsed.vepl": {
+    "opens": true,
+    "endorsements": [
+      {
+        "role": "service",
+        "signature": "verified",
+        "statement": "replayed",
+        "authority": "Example Open Source Services",
+        "findingsMatch": true,
+        "applicationCheck": "knownRelease",
+        "release": "ChargyWebApp 1.6.0",
+        "releaseReference": {
+          "uri": "https://releases.example.org/chargy-webapp/1.6.0/release.json",
+          "digest": "SHA-512:58d89066bb35903d9576598d6fcda8e315387cbcd305178d7d5e96864bde3cb49ca145b557f6c6af4204c479b062f72b061d131cab4c756f4ee27f04506beda6"
+        },
+        "coveringTimeRounds": [
+          0
+        ],
+        "differences": []
+      }
+    ],
+    "time": {
+      "context": "https://open.charging.cloud/contexts/evqi/longTermVerification/v4",
+      "manifest": null,
+      "reproduced": true,
+      "preservation": "preserved",
+      "firstProvenAt": "2026-11-02T10:05:00.050Z"
+    }
+  },
+  "step2-refused.vepl": {
+    "opens": true,
+    "endorsements": [
+      {
+        "role": "service",
+        "signature": "verified",
+        "statement": "replayed",
+        "authority": "Example Open Source Services",
+        "findingsMatch": false,
+        "applicationCheck": "knownRelease",
+        "release": "ChargyWebApp 1.6.0",
+        "releaseReference": {
+          "uri": "https://releases.example.org/chargy-webapp/1.6.0/release.json",
+          "digest": "SHA-512:58d89066bb35903d9576598d6fcda8e315387cbcd305178d7d5e96864bde3cb49ca145b557f6c6af4204c479b062f72b061d131cab4c756f4ee27f04506beda6"
+        },
+        "coveringTimeRounds": [
+          0
+        ],
+        "differences": [
+          "/@context",
+          "/policy/meterKeyTrustSha256",
+          "/policySha256",
+          "/sessions/0/dimensions/keyEvidence",
+          "/sessions/0/dimensions/keyTrust"
+        ]
+      }
+    ],
+    "time": {
+      "context": "https://open.charging.cloud/contexts/evqi/longTermVerification/v4",
+      "manifest": null,
+      "reproduced": true,
+      "preservation": "preserved",
+      "firstProvenAt": "2026-11-02T10:05:00.050Z"
+    }
+  },
+  "step2-unknown-service.vepl": {
+    "opens": true,
+    "endorsements": [
+      {
+        "role": "service",
+        "signature": "unknownSigner",
+        "statement": "replayed",
+        "authority": "Example Open Source Services",
+        "findingsMatch": true,
+        "applicationCheck": "knownRelease",
+        "release": "ChargyWebApp 1.6.0",
+        "releaseReference": {
+          "uri": "https://releases.example.org/chargy-webapp/1.6.0/release.json",
+          "digest": "SHA-512:58d89066bb35903d9576598d6fcda8e315387cbcd305178d7d5e96864bde3cb49ca145b557f6c6af4204c479b062f72b061d131cab4c756f4ee27f04506beda6"
+        },
+        "coveringTimeRounds": [
+          0
+        ],
+        "differences": []
+      }
+    ],
+    "time": {
+      "context": "https://open.charging.cloud/contexts/evqi/longTermVerification/v4",
+      "manifest": null,
+      "reproduced": true,
+      "preservation": "preserved",
+      "firstProvenAt": "2026-11-02T10:05:00.050Z"
+    }
+  },
+  "step2-wrong-package.vepl": {
+    "opens": false,
+    "error": "Endorsement does not bind this evidence package"
+  }
+}

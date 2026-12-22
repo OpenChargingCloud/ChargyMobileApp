@@ -1,0 +1,13 @@
+{
+  "name": "ChargyWebApp",
+  "version": "1.6.0",
+  "commit": null,
+  "artifacts": [
+    {
+      "path": "assets/index.js",
+      "bytes": 18,
+      "sha256": "145b87d35bfb62443d77d7c408a6381744f6c4c808c1e6587b6ddb797314c19f",
+      "sha512": "dedd107a69df983c39926b770b08c79b7564ed620f84930f9ab2c9ec1b950bb16bd15260c71af8a23cc60d9c6d00e92e9a77cb7b44eb86e59fa89e90de19ca42"
+    }
+  ]
+}

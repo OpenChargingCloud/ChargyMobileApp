@@ -17,6 +17,7 @@ The build is defined by:
 - `config.xml` for Cordova application and platform settings
 - `src/` for the application sources
 - `cordova-plugins/chargy-clipboard/` for the local clipboard plugin
+- `cordova-plugins/chargy-save-file/` for the local save dialog plugin
 - `scripts/before_prepare.js` for generating the web assets before Cordova
   prepares a platform
 
