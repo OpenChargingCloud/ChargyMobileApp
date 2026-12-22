@@ -1,0 +1,75 @@
+{
+  "warning": "Public TEST keys. Anyone can sign with them. Never trust them outside these fixtures.",
+  "service": {
+    "keyId": "ac18ed399979db8495491a245135959600edbe2f04ca310e76500b7838461b16",
+    "coseKey": "a501020338222002215830ecffa06f38615b8b08c17475fde4932e5043f9262893596942ee62a075794bb75f35075130bde1bf02d62d6eb7cdb1892258307aa02a21d8c13fa827304bbcde03929ff37ec5f1ef7e0e2ed527db9ab12027acaae382dcf9b3413412d02101649b8a95"
+  },
+  "unknownService": {
+    "keyId": "bfea6b3005f4b7a772cd125ccbff43475dfdc1a3cef8c2b84ff8a0b8979b4813",
+    "coseKey": "a5010203382220022158306c10a534d21915a05c50766e6482496056e7445f77a317fc8afd58d154ea6182920379f91b447e423e1a29abbf05e59922583097de8ad8dcefbe6e836ce0d1cfa1ec14ff5a89307c372458612169e6d1f7eb270cfcce3ce17fa9aa6e26285712c2459b"
+  },
+  "timeAuthorities": [
+    {
+      "keyId": "cd6205f9c0baea8e3db6e16994301345c71743dd99b8e3268e05d6d863d682ce",
+      "coseKey": "a501020338222002215830e5144d40fd1eb3c01a48b64f0d1f9567609988efee351080b8cfd582bc6d3fd223d7e691eff5e3d456beb0d25473274c225830e28505c985677cb152f9f2dcafec4380129c6df067aad57dd80b7e622110de1ee94b1194375c1169af245d4c2fc6d52f"
+    }
+  ],
+  "timeQuorum": {
+    "required": 1,
+    "maxUncertaintyMs": 1000,
+    "authorities": [
+      {
+        "keyId": "cd6205f9c0baea8e3db6e16994301345c71743dd99b8e3268e05d6d863d682ce",
+        "holder": "Example time stamp service"
+      }
+    ]
+  },
+  "longTermPolicy": {
+    "id": "verification-report-flow",
+    "version": 1,
+    "algorithms": [
+      {
+        "algorithm": "ES384",
+        "validFrom": 1577836800000,
+        "deprecatedFrom": null,
+        "forbiddenFrom": null
+      },
+      {
+        "algorithm": "SHA-384",
+        "validFrom": 1577836800000,
+        "deprecatedFrom": null,
+        "forbiddenFrom": null
+      },
+      {
+        "algorithm": "SHA-512",
+        "validFrom": 1577836800000,
+        "deprecatedFrom": null,
+        "forbiddenFrom": null
+      },
+      {
+        "algorithm": "ECDSA-secp256r1-SHA256",
+        "validFrom": 1577836800000,
+        "deprecatedFrom": null,
+        "forbiddenFrom": null
+      }
+    ],
+    "keys": [
+      {
+        "keyId": "cd6205f9c0baea8e3db6e16994301345c71743dd99b8e3268e05d6d863d682ce",
+        "validFrom": 1577836800000,
+        "validUntil": 2840140800000,
+        "revokedFrom": null,
+        "checkedThrough": 2524608000000
+      },
+      {
+        "keyId": "0cfefc81f7537db1d2b85ae423bfa45835e664d6f4e77021f6adbc5b83c7e89c",
+        "validFrom": 1577836800000,
+        "validUntil": 2840140800000,
+        "revokedFrom": null,
+        "checkedThrough": 2524608000000
+      }
+    ]
+  },
+  "evaluatedAt": "2027-01-01T00:00:00.000Z",
+  "meterKeyTrust": "../VerificationReport/historical.key-policy.json"
+}

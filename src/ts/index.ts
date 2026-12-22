@@ -35,6 +35,7 @@ import {
     readCordovaClipboardContent
 }                                      from './clipboard';
 import { installUint8ArrayToHexPolyfill } from './compatibility';
+import { applicationFiles }            from './applicationIdentity';
 
 import { parseScannedTrustAnchor, renderTrustAnchorPreview, type TrustAnchorPreview } from './trustAnchorPreview';
 import { trustAnchorStorageId, type StoredTrustAnchor } from './trustStore';
@@ -86,12 +87,17 @@ export default class App {
     public settingsPage:                HTMLDivElement;
     public measurementInfosPage:        HTMLDivElement;
     public cryptoDetailsPage:           HTMLDivElement;
+    public verificationReportPage:      HTMLDivElement;
     public issueTrackerPage:            HTMLDivElement;
     public aboutPage:                   HTMLDivElement;
 
     // Where the crypto details page leads back to: the measurement infos page
     // for an archived session, the live link page for a live link's value.
     public cryptoDetailsReturnPage:     HTMLDivElement | null = null;
+
+    // Where a verification report leads back to: the sessions it was created
+    // from, or the start page for a report opened from a file.
+    public verificationReportReturnPage: HTMLDivElement | null = null;
 
     public map: any;
 
@@ -232,9 +238,14 @@ export default class App {
         this.settingsPage.style.display               = 'none';
         this.measurementInfosPage.style.display       = 'none';
         this.cryptoDetailsPage.style.display          = 'none';
+        this.verificationReportPage.style.display     = 'none';
         this.issueTrackerPage.style.display           = 'none';
         this.aboutPage.style.display                  = 'none';
 
+    }
+
+    private leaveVerificationReport(): void {
+        this.showPage(this.verificationReportReturnPage ?? this.startPage);
     }
 
     private handleBackButton(event: Event): void {
@@ -285,6 +296,11 @@ export default class App {
             return;
         }
 
+        if (this.verificationReportPage.style.display !== 'none') {
+            this.leaveVerificationReport();
+            return;
+        }
+
         // One level back within the settings page, not out of it: from the
         // trusted origins sub-page to the settings menu.
         if (this.settingsPage.style.display !== 'none' &&
@@ -321,10 +337,12 @@ export default class App {
         this.settingsPage               = document.getElementById("settingsPage")               as HTMLDivElement;
         this.measurementInfosPage       = document.getElementById("measurementInfosPage")       as HTMLDivElement;
         this.cryptoDetailsPage          = document.getElementById("cryptoDetailsPage")          as HTMLDivElement;
+        this.verificationReportPage     = document.getElementById("verificationReportPage")     as HTMLDivElement;
         this.issueTrackerPage           = document.getElementById("issueTrackerPage")           as HTMLDivElement;
         this.aboutPage                  = document.getElementById("aboutPage")                  as HTMLDivElement;
 
         (document.getElementById('publicKeyBackButton') as HTMLButtonElement).onclick = () => { this.showPage(this.startPage); };
+        (document.getElementById('verificationReportBackButton') as HTMLButtonElement).onclick = (): void => { this.leaveVerificationReport(); };
         (document.getElementById('liveLinkBackButton')  as HTMLButtonElement).onclick = () => { this.showPage(this.startPage); };
 
         (document.getElementById('settingsBackButton')  as HTMLButtonElement).onclick = () => {
@@ -336,7 +354,7 @@ export default class App {
 
         this._chargyApp                 = new ChargyApp(this, this.UILanguage);
         (document.getElementById('exportButton') as HTMLButtonElement).onclick = () => {
-            this._chargyApp.exportCurrentSession();
+            void this._chargyApp.exportCurrentSession();
         };
 
         this.settingsButton             = document.getElementById('settingsButton')             as HTMLButtonElement;
@@ -1483,8 +1501,7 @@ export default class App {
     const target = this.aboutPage.querySelector('#applicationHash #value') as HTMLElement;
     if (target.dataset.ready === 'true') return;
     try {
-      const files = ['index.html', 'css/chargy.css', 'js/bundle.js'];
-      const hashes = await Promise.all(files.map(async file => crypto.subtle.digest('SHA-512', await (await fetch(file)).arrayBuffer())));
+      const hashes = await Promise.all(applicationFiles.map(async file => crypto.subtle.digest('SHA-512', await (await fetch(file)).arrayBuffer())));
       const length = hashes.reduce((sum, hash) => sum + hash.byteLength, 0);
       const combined = new Uint8Array(length); let offset = 0;
       for (const hash of hashes) { combined.set(new Uint8Array(hash), offset); offset += hash.byteLength; }

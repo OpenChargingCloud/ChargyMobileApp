@@ -87,6 +87,10 @@ jobs:
           npm run bundle:production
           npm run docs:validate:poi-live
 
+      - name: Verify the verification report workflow
+        if: ${{ matrix.leg == 'ubuntu-node-26' }}
+        run: npm run verify:verification-reports -- --output-dir artifacts/poi-screenshots/verification-reports
+
       - name: Verify POI workflows and capture documentation screenshots
         if: ${{ matrix.leg == 'ubuntu-node-26' }}
         run: |

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
+        id="chargy-save-file"
+        version="1.0.0">
+    <name>Chargy Save File</name>
+    <description>Native Android and iOS save dialog for Chargy</description>
+    <license>AGPL-3.0-or-later</license>
+
+    <platform name="ios">
+        <config-file target="config.xml" parent="/*">
+            <feature name="ChargySaveFile">
+                <param name="ios-package" value="ChargySaveFile" />
+            </feature>
+        </config-file>
+
+        <header-file src="src/ios/ChargySaveFile.h" />
+        <source-file src="src/ios/ChargySaveFile.m" />
+    </platform>
+
+    <platform name="android">
+        <config-file target="res/xml/config.xml" parent="/*">
+            <feature name="ChargySaveFile">
+                <param name="android-package" value="cloud.charging.open.plugins.savefile.ChargySaveFile" />
+            </feature>
+        </config-file>
+
+        <source-file src="src/android/ChargySaveFile.java"
+                     target-dir="src/cloud/charging/open/plugins/savefile" />
+    </platform>
+</plugin>

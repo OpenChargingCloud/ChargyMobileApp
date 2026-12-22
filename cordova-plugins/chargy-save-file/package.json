@@ -1,0 +1,19 @@
+{
+    "name": "chargy-save-file",
+    "version": "1.0.0",
+    "description": "Native save dialog for the Chargy Cordova app",
+    "cordova": {
+        "id": "chargy-save-file",
+        "platforms": [
+            "android",
+            "ios"
+        ]
+    },
+    "keywords": [
+        "cordova",
+        "android",
+        "ios",
+        "save"
+    ],
+    "license": "AGPL-3.0-or-later"
+}

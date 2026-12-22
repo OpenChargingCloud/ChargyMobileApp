@@ -61,6 +61,14 @@ for (const [ name, requested, allowed ] of [
         console.warn(`\n  !!  ${name} ignored: a production build never allows this.  !!\n`);
 }
 
+// A verification report names the commit of the build that made it. Only a full hash
+// identifies one, so anything else is reported and left out.
+const rawCommit   = process.env.CHARGY_COMMIT?.trim().toLowerCase() ?? '';
+const buildCommit = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(rawCommit) ? rawCommit : null;
+
+if (rawCommit !== '' && buildCommit === null)
+    console.warn(`CHARGY_COMMIT is not a full commit hash and is ignored: ${rawCommit}`);
+
 module.exports = {
     mode:    isProductionBuild ? 'production' : 'development',
     target:  'web',
@@ -113,6 +121,7 @@ module.exports = {
         new webpack.DefinePlugin({
             __APP_PACKAGE__:       JSON.stringify(packageJson),
             __NPM_PACKAGE_VERSIONS__: JSON.stringify(npmPackageVersions),
+            __CHARGY_COMMIT__:     JSON.stringify(buildCommit),
             __CHARGY_CORE_VERSION__: JSON.stringify(corePackage?.version ?? ''),
             __CHARGY_CORE_SHA512__:  JSON.stringify(coreSHA512),
             __CHARGY_ALLOW_INSECURE_TRANSPORTS__:        JSON.stringify(allowInsecureTransports),

@@ -492,3 +492,30 @@
 .sessionPOI { box-sizing:border-box; max-width:100%; }
 #poiStatusNotice:not([hidden]) { box-sizing:border-box; flex-shrink:0; padding:10px 14px; background:#fff7e5; color:#635729; overflow-wrap:anywhere; }
 .poiExportButton { max-width:100%; margin:0 0 14px; padding:10px 14px; border:1px solid #b8cbd8; border-radius:4px; background:#eaf1f6; font:inherit; white-space:normal; }
+
+#createVerificationReportButton:not([hidden]) {
+    flex-shrink: 0; align-self: flex-start; max-width: 100%; margin: 6px 4px 10px; padding: 10px 14px;
+    border: 1px solid #b8cbd8; border-radius: 4px; background: #eaf1f6; color: #2c4a60; font: inherit; white-space: normal;
+}
+#verificationReportPage { box-sizing: border-box; width: 100%; padding: 10px 8px 72px; font-family: Arial; color: #2c4a60; }
+#verificationReportContent { max-width: 920px; margin: 0 auto; }
+#verificationReportBackButton { position: fixed; left: 8px; bottom: 8px; border: 0; color: #519ad0; background: transparent; font-size: 300%; }
+.verificationReportPanel { min-width: 0; overflow-wrap: anywhere; }
+.verificationReportNote { margin: 10px 0 0; padding: 10px 12px; border-left: 4px solid #c4d4df; background: #f4f8fa; }
+.verificationReview {
+    margin: 10px 0; padding: 12px; border: 1px solid #c4d4df; border-radius: 4px; background: #fff; min-width: 0;
+    h3 { margin: 0 0 10px; }
+    h4 { margin: 14px 0 6px; }
+    p { margin: 6px 0; }
+    code { word-break: break-all; }
+    pre { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 14px; margin: 6px 0; }
+    dt { font-weight: bold; }
+    dd { margin: 0 0 8px; min-width: 0; }
+    ol, ul { padding-left: 18px; }
+    button { max-width: 100%; margin: 4px 8px 4px 0; padding: 10px; font: inherit; white-space: normal; overflow-wrap: anywhere; }
+    input { box-sizing: border-box; max-width: 100%; padding: 8px; font: inherit; }
+    section[data-section] { margin: 12px 0; padding: 10px; border: 1px solid #d7e3eb; border-radius: 4px; }
+    li[data-signature] { margin: 8px 0; padding: 8px; border-left: 4px solid #c4d4df; background: #f4f8fa; }
+    li[data-findings="differ"] { border-left-color: #d39393; background: #fff1f1; }
+}

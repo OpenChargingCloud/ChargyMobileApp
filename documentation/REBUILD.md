@@ -117,7 +117,8 @@ Cordova match the version ranges declared in `package.json`.
 3. Identify the first failing step in `npm run verify` by running its individual
    scripts from the [build guide](BUILD.md).
 4. Check that `www/.gitkeep` exists and that the local
-   `cordova-plugins/chargy-clipboard/` source is present.
+   `cordova-plugins/chargy-clipboard/` and `cordova-plugins/chargy-save-file/`
+   sources are present.
 5. Compare `package.json`, `config.xml`, and the prepare hook with the current
    branch before changing generated files.
 
