@@ -60,8 +60,9 @@ system's own save dialog (`ACTION_CREATE_DOCUMENT` on Android, the document pick
 needs no storage permission. In a browser the file is downloaded. The export of a session with
 its POI history uses the same path.
 
-A cancelled dialog is reported as *not saved*. If writing fails, the plugin removes the file the
-dialog had already created.
+A cancelled dialog is reported as *not saved*. On iOS that includes swiping the dialog away, because
+it shows no cancel button inside a folder. If writing fails on Android, the plugin removes the file
+the dialog had already created.
 
 ## Tests
 

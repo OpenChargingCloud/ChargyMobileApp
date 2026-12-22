@@ -6,7 +6,7 @@
  * Saves a file where the user wants it, through the system's own document picker.
  * The picker exports a file, not bytes, so the data is first written to a temporary directory.
  */
-@interface ChargySaveFile () <UIDocumentPickerDelegate>
+@interface ChargySaveFile () <UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate>
 
 @property (nonatomic, copy)   NSString* pendingCallbackId;
 @property (nonatomic, strong) NSURL*    pendingDirectory;
@@ -80,6 +80,7 @@
                 picker = [[UIDocumentPickerViewController alloc] initWithURL:file
                                                                       inMode:UIDocumentPickerModeExportToService];
             picker.delegate = self;
+            picker.presentationController.delegate = self;
             [self.viewController presentViewController:picker animated:YES completion:nil];
         });
     }];
@@ -89,6 +90,12 @@
 didPickDocumentsAtURLs:(NSArray<NSURL*>*)urls
 {
     [self finishWithStatus:CDVCommandStatus_OK message:@"saved"];
+}
+
+/** Swiping the dialog away: inside a folder iOS offers no cancel button. */
+- (void)presentationControllerDidDismiss:(UIPresentationController*)presentationController
+{
+    [self finishWithStatus:CDVCommandStatus_OK message:@"cancelled"];
 }
 
 - (void)documentPickerWasCancelled:(UIDocumentPickerViewController*)controller
