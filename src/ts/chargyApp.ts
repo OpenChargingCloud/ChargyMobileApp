@@ -29,7 +29,9 @@ import {
 import * as chargyLib                  from '@open-charging-cloud/chargy-gui';
 import Chart                           from 'chart.js/auto';
 import type { Plugin, TooltipItem }    from 'chart.js';
+import type * as Leaflet               from 'leaflet';
 import type { LatLng, Marker }         from 'leaflet';
+import type {}                         from 'leaflet.awesome-markers';
 import {
     createI18nDictionary,
     SupportedLanguage
@@ -132,10 +134,11 @@ type LiveLinkPollResult =
     | { kind: "unchanged" | "updated", origin: string }
     | { kind: "failed", failures: LiveLinkPollFailure[] };
 
-// @ts-expect-error Leaflet is provided globally by the runtime bundle.
-const leaflet: any = L;
+// Leaflet and its AwesomeMarkers plugin are loaded globally by index.html.
+declare const L: typeof Leaflet;
+const leaflet = L;
 
-declare let cordova: any;
+declare const cordova: { readonly platformId: string } | undefined;
 
 interface MobileApp {
     importantInfo:          HTMLDivElement;
@@ -149,10 +152,10 @@ interface MobileApp {
     issueTrackerPage:       HTMLDivElement;
     aboutPage:              HTMLDivElement;
     cryptoDetailsReturnPage: HTMLDivElement | null;
-    map:                    any;
+    map:                    Leaflet.Map;
     showTrustAnchor(preview: TrustAnchorPreview, supplied?: StoredTrustAnchorData, historicalReference?: boolean): void;
     showPage(page: HTMLDivElement): void;
-    refreshMap(fitBounds?: any): void;
+    refreshMap(fitBounds?: Leaflet.LatLngBoundsExpression): void;
     hidePage(page: HTMLDivElement): void;
     openExternalURL(url: string): void;
 }
@@ -286,7 +289,6 @@ export default class ChargyApp {
     chargingSessions = new Array<chargeTransparencyRecord.IChargingSession>();
 
 
-    private chargingSessionsPage_MovementStartX: any;
 
     inputInfosDiv: HTMLDivElement;
 
@@ -343,9 +345,11 @@ export default class ChargyApp {
                                                   key => this.chargy.GetLocalizedMessage(key), () => this.UILanguage, transportAllowances,
                                                   async text => {
                                                       this.trustManagement.hide();
-                                                      if (await this.detectContentFormat(text) && this.currentRecord?.chargingSessions?.length === 1) {
+                                                      const sessions = await this.detectContentFormat(text) ? this.currentRecord?.chargingSessions : undefined;
+                                                      const onlySession = sessions?.length === 1 ? sessions[0] : undefined;
+                                                      if (onlySession !== undefined) {
                                                           this.app.showPage(this.app.measurementInfosPage);
-                                                          this.showChargingSessionDetails(this.currentRecord.chargingSessions[0]!);
+                                                          this.showChargingSessionDetails(onlySession);
                                                       }
                                                   },
                                                   async(record,chain)=>{
@@ -498,7 +502,7 @@ export default class ChargyApp {
     //#region Global error handling...
 
     doGlobalError(text:      string,
-                  context?:  any): void
+                  context?:  unknown): void
     {
 
         const importantInfo                = document.getElementById("importantInfo")     as HTMLDivElement;
@@ -539,7 +543,6 @@ export default class ChargyApp {
                                      onError?:   (message: string) => void,
                                      options?:   DetectionOptions): Promise<boolean> {
 
-        const me = this;
         const detectionGeneration = ++this.inputDetectionGeneration;
         const trustAnchor = await findTrustAnchorImport(fileInfos);
         if (detectionGeneration !== this.inputDetectionGeneration || options?.isCurrent !== undefined && !options.isCurrent()) return false;
@@ -587,7 +590,7 @@ export default class ChargyApp {
                 // for instance. It belongs to this record, so every view that
                 // replaces it clears it again.
                 this.refreshChargingSessionsPage = (): void => {
-                    processChargeTransparencyRecord(result);
+                    this.processChargeTransparencyRecord(result);
                 };
                 await this.refreshChargingSessionsPage();
                 return true;
@@ -605,7 +608,7 @@ export default class ChargyApp {
                     if(original===undefined)throw new Error('Original JSON live document required');
                     liveState=options?.recoveredLive??prepareLivePOIState(original,poiEvidence,previous);
                 }
-            }catch(error){
+            }catch(error: unknown){
                 if(previous!==undefined&&original!==undefined){
                     try{await observeRejectedLiveCandidate(new POITrustService(this.trustStore,bundledTrustedPublicKeys),previous,original,options?.signal??new AbortController().signal);}
                     catch{/* A rejected update cannot grant success when its journal cannot be updated. */}
@@ -650,7 +653,7 @@ export default class ChargyApp {
             if(liveState!==undefined){
                 if(options?.liveReload===true||options?.recoveredLive!==undefined){
                     try{await checkLivePOISession(this.chargy,new POITrustService(this.trustStore,bundledTrustedPublicKeys),liveState,liveLinkMeterValues?.chargingSessions?.[0],options.signal??new AbortController().signal);}
-                    catch(error){onError?.(this.chargy.GetLocalizedMessage('poiLiveRejected'));return false;}
+                    catch{onError?.(this.chargy.GetLocalizedMessage('poiLiveRejected'));return false;}
                     if(detectionGeneration!==this.inputDetectionGeneration||options.isCurrent!==undefined&&!options.isCurrent()||previous!==undefined&&(previous.policyId!==liveState.policyId||previous.evidence!==previousEvidence))return false;
                 }
                 this.livePOIStates.set(result,liveState);
@@ -672,7 +675,7 @@ export default class ChargyApp {
                 return true;
             }
 
-            const errorResult = result as iface.ISessionCryptoResult;
+            const errorResult = result;
             const errorMessage = this.getSessionCryptoResultText(errorResult);
 
             if (onError != null)
@@ -695,547 +698,547 @@ export default class ChargyApp {
 
         return false;
 
-        function processChargeTransparencyRecord(CTR: chargeTransparencyRecord.IChargeTransparencyRecord): void
+    }
+
+    private processChargeTransparencyRecord(CTR: chargeTransparencyRecord.IChargeTransparencyRecord): void
+    {
+
+        //#region Data
+
+        this.chargingSessions          = [];
+
+        for (const marker of this.mapMarkers)
+            marker.remove();
+        this.mapMarkers = [];
+
+        let minlat                    = 1000;
+        let maxlat                    = -1000;
+        let minlng                    = 1000;
+        let maxlng                    = -1000;
+
+        //#endregion
+
+        const checkSessionCrypto = (chargingSession: chargeTransparencyRecord.IChargingSession): string =>
         {
 
-            //#region Data
+            const result = chargingSession.verificationResult ?? {
+                status:    iface.SessionVerificationResult.Unvalidated,
+                certainty: 0
+            };
 
-            const me2 = me;
+            //#region Add marker to map
 
-            me.chargingSessions          = [];
+            const redMarker                 = new leaflet.AwesomeMarkers.Icon({
+                prefix:                     'fa',
+                icon:                       'exclamation',
+                markerColor:                'red',
+                iconColor:                  '#ecc8c3'
+            });
 
-            for (const marker of me.mapMarkers)
-                marker.remove();
-            me.mapMarkers = [];
+            const greenMarker               = new leaflet.AwesomeMarkers.Icon({
+                prefix:                     'fa',
+                icon:                       'charging-station',
+                markerColor:                'green',
+                iconColor:                  '#c2ec8e'
+            });
 
-            let minlat                    = 1000;
-            let maxlat                    = -1000;
-            let minlng                    = 1000;
-            let maxlng                    = -1000;
+            const orangeMarker              = new leaflet.AwesomeMarkers.Icon({
+                prefix:                     'fa',
+                icon:                       'exclamation',
+                markerColor:                'orange',
+                iconColor:                  '#ae6a0a'
+            });
 
-            //#endregion
+            const markerIcon = result.status === iface.SessionVerificationResult.InplausibleMeasurement ||
+                               (result.status === iface.SessionVerificationResult.ValidSignature && hasSessionWarnings(chargingSession))
+                                   ? orangeMarker
+                                   : result.status === iface.SessionVerificationResult.ValidSignature
+                                       ? greenMarker
+                                       : redMarker;
 
-            function checkSessionCrypto(chargingSession: chargeTransparencyRecord.IChargingSession): string
+            let geoLocation  = null;
+
+            if (chargingSession.chargingPool                != null &&
+                chargingSession.chargingPool.geoLocation    != null)
+            {
+                geoLocation = chargingSession.chargingPool.geoLocation;
+            }
+
+            if (chargingSession.chargingStation             != null &&
+                chargingSession.chargingStation.geoLocation != null)
+            {
+                geoLocation = chargingSession.chargingStation.geoLocation;
+            }
+
+            if (geoLocation != null)
             {
 
-                const result = chargingSession.verificationResult ?? {
-                    status:    iface.SessionVerificationResult.Unvalidated,
-                    certainty: 0
-                };
+                // AwesomeMarkers.Icon extends L.Icon at runtime, but its typings only match DivIcon structurally.
+                // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
+                const marker = leaflet.marker([geoLocation.lat, geoLocation.lng], { icon: markerIcon }).addTo(this.app.map);
+                this.mapMarkers.push(marker);
 
-                //#region Add marker to map
+                if (minlat > geoLocation.lat)
+                    minlat = geoLocation.lat;
 
-                const redMarker                 = leaflet.AwesomeMarkers.icon({
-                    prefix:                     'fa',
-                    icon:                       'exclamation',
-                    markerColor:                'red',
-                    iconColor:                  '#ecc8c3'
-                });
+                if (maxlat < geoLocation.lat)
+                    maxlat = geoLocation.lat;
 
-                const greenMarker               = leaflet.AwesomeMarkers.icon({
-                    prefix:                     'fa',
-                    icon:                       'charging-station',
-                    markerColor:                'green',
-                    iconColor:                  '#c2ec8e'
-                });
+                if (minlng > geoLocation.lng)
+                    minlng = geoLocation.lng;
 
-                const orangeMarker              = leaflet.AwesomeMarkers.icon({
-                    prefix:                     'fa',
-                    icon:                       'exclamation',
-                    markerColor:                'orange',
-                    iconColor:                  '#ae6a0a'
-                });
-
-                const markerIcon = result.status === iface.SessionVerificationResult.InplausibleMeasurement ||
-                                   (result.status === iface.SessionVerificationResult.ValidSignature && hasSessionWarnings(chargingSession))
-                                       ? orangeMarker
-                                       : result.status === iface.SessionVerificationResult.ValidSignature
-                                           ? greenMarker
-                                           : redMarker;
-
-                let geoLocation  = null;
-
-                if (chargingSession.chargingPool                != null &&
-                    chargingSession.chargingPool.geoLocation    != null)
-                {
-                    geoLocation = chargingSession.chargingPool.geoLocation;
-                }
-
-                if (chargingSession.chargingStation             != null &&
-                    chargingSession.chargingStation.geoLocation != null)
-                {
-                    geoLocation = chargingSession.chargingStation.geoLocation;
-                }
-
-                if (geoLocation != null)
-                {
-
-                    const marker = leaflet.marker([geoLocation.lat, geoLocation.lng], { icon: markerIcon }).addTo(me2.app.map);
-                    me.mapMarkers.push(marker);
-
-                    if (minlat > geoLocation.lat)
-                        minlat = geoLocation.lat;
-
-                    if (maxlat < geoLocation.lat)
-                        maxlat = geoLocation.lat;
-
-                    if (minlng > geoLocation.lng)
-                        minlng = geoLocation.lng;
-
-                    if (maxlng < geoLocation.lng)
-                        maxlng = geoLocation.lng;
-
-                    switch (result.status)
-                    {
-
-                        case iface.SessionVerificationResult.UnknownSessionFormat:
-                            marker.bindPopup(me.chargy.GetLocalizedMessage("InvalidChargingSession"));
-                            break;
-
-                        case iface.SessionVerificationResult.InplausibleMeasurement:
-                            marker.bindPopup(me.chargy.GetLocalizedMessage("sessionValidationWarningsLabel"));
-                            break;
-
-                        case iface.SessionVerificationResult.PublicKeyNotFound:
-                        case iface.SessionVerificationResult.InvalidPublicKey:
-                        case iface.SessionVerificationResult.InvalidSignature:
-                            marker.bindPopup(me.chargy.GetLocalizedMessage("InvalidChargingSession"));
-                            break;
-
-                        case iface.SessionVerificationResult.ValidSignature:
-                            marker.bindPopup(me.chargy.GetLocalizedMessage(
-                                hasSessionWarnings(chargingSession)
-                                    ? "sessionValidationWarningsLabel"
-                                    : "ValidChargingSession"
-                            ));
-                            break;
-
-
-                        default:
-                            break;
-
-                    }
-
-                }
-
-                //#endregion
+                if (maxlng < geoLocation.lng)
+                    maxlng = geoLocation.lng;
 
                 switch (result.status)
                 {
 
                     case iface.SessionVerificationResult.UnknownSessionFormat:
-                        return '<i class="fas fa-times-circle"></i> ' + me.chargy.GetLocalizedMessage("InvalidChargingSession");
+                        marker.bindPopup(this.chargy.GetLocalizedMessage("InvalidChargingSession"));
+                        break;
 
                     case iface.SessionVerificationResult.InplausibleMeasurement:
-                        return '<i class="fas fa-exclamation-circle"></i> ' + me.chargy.GetLocalizedMessage("sessionValidationWarningsLabel");
+                        marker.bindPopup(this.chargy.GetLocalizedMessage("sessionValidationWarningsLabel"));
+                        break;
 
                     case iface.SessionVerificationResult.PublicKeyNotFound:
                     case iface.SessionVerificationResult.InvalidPublicKey:
                     case iface.SessionVerificationResult.InvalidSignature:
-                        return '<i class="fas fa-times-circle"></i> ' + me.chargy.GetLocalizedMessage("InvalidChargingSession");
+                        marker.bindPopup(this.chargy.GetLocalizedMessage("InvalidChargingSession"));
+                        break;
 
                     case iface.SessionVerificationResult.ValidSignature:
-                        return hasSessionWarnings(chargingSession)
-                                   ? '<i class="fas fa-exclamation-circle"></i> ' + me.chargy.GetLocalizedMessage("sessionValidationWarningsLabel")
-                                   : '<i class="fas fa-check-circle"></i> '       + me.chargy.GetLocalizedMessage("ValidChargingSessionShort");
+                        marker.bindPopup(this.chargy.GetLocalizedMessage(
+                            hasSessionWarnings(chargingSession)
+                                ? "sessionValidationWarningsLabel"
+                                : "ValidChargingSession"
+                        ));
+                        break;
 
 
                     default:
-                        return '<i class="fas fa-times-circle"></i> ' + me.chargy.GetLocalizedMessage("InvalidChargingSession");
+                        break;
 
                 }
 
             }
 
-            //#region Show CTR infos
-
-            me.app.showPage(me.app.chargingSessionsPage);
-
-            if (CTR.description) {
-                const descriptionDiv = me.app.chargingSessionsPage.querySelector('#description') as HTMLDivElement;
-                descriptionDiv.innerText = me.chargy.GetLocalizedText(CTR.description) ?? chargyLib.firstValue(CTR.description) ?? "";
-            }
-
-            if (CTR.begin) {
-                const beginDiv = me.app.chargingSessionsPage.querySelector('#begin') as HTMLDivElement;
-                beginDiv.textContent = chargyLib.formatLocalDate(CTR.begin, me.UILanguage);
-            }
-
-            if (CTR.end) {
-                const endDiv = me.app.chargingSessionsPage.querySelector('#end') as HTMLDivElement;
-                endDiv.textContent   = chargyLib.formatLocalDate(CTR.end, me.UILanguage);
-            }
-
             //#endregion
 
-            //#region Show contract infos
+            switch (result.status)
+            {
 
-            //#endregion
+                case iface.SessionVerificationResult.UnknownSessionFormat:
+                    return '<i class="fas fa-times-circle"></i> ' + this.chargy.GetLocalizedMessage("InvalidChargingSession");
+
+                case iface.SessionVerificationResult.InplausibleMeasurement:
+                    return '<i class="fas fa-exclamation-circle"></i> ' + this.chargy.GetLocalizedMessage("sessionValidationWarningsLabel");
+
+                case iface.SessionVerificationResult.PublicKeyNotFound:
+                case iface.SessionVerificationResult.InvalidPublicKey:
+                case iface.SessionVerificationResult.InvalidSignature:
+                    return '<i class="fas fa-times-circle"></i> ' + this.chargy.GetLocalizedMessage("InvalidChargingSession");
+
+                case iface.SessionVerificationResult.ValidSignature:
+                    return hasSessionWarnings(chargingSession)
+                               ? '<i class="fas fa-exclamation-circle"></i> ' + this.chargy.GetLocalizedMessage("sessionValidationWarningsLabel")
+                               : '<i class="fas fa-check-circle"></i> '       + this.chargy.GetLocalizedMessage("ValidChargingSessionShort");
+
+
+                default:
+                    return '<i class="fas fa-times-circle"></i> ' + this.chargy.GetLocalizedMessage("InvalidChargingSession");
+
+            }
+
+        };
+
+        //#region Show CTR infos
+
+        this.app.showPage(this.app.chargingSessionsPage);
+
+        if (CTR.description) {
+            const descriptionDiv = this.app.chargingSessionsPage.querySelector('#description') as HTMLDivElement;
+            descriptionDiv.innerText = this.chargy.GetLocalizedText(CTR.description) ?? chargyLib.firstValue(CTR.description) ?? "";
+        }
+
+        if (CTR.begin) {
+            const beginDiv = this.app.chargingSessionsPage.querySelector('#begin') as HTMLDivElement;
+            beginDiv.textContent = chargyLib.formatLocalDate(CTR.begin, this.UILanguage);
+        }
+
+        if (CTR.end) {
+            const endDiv = this.app.chargingSessionsPage.querySelector('#end') as HTMLDivElement;
+            endDiv.textContent   = chargyLib.formatLocalDate(CTR.end, this.UILanguage);
+        }
+
+        //#endregion
+
+        //#region Show contract infos
+
+        //#endregion
 
 
 
-            //#region Show all charging sessions...
+        //#region Show all charging sessions...
 
-            if (CTR.chargingSessions) {
+        if (CTR.chargingSessions) {
 
-                const chargingSessionsDiv = me.app.chargingSessionsPage.querySelector('#chargingSessions') as HTMLDivElement;
-                chargingSessionsDiv.innerText = '';
+            const chargingSessionsDiv = this.app.chargingSessionsPage.querySelector('#chargingSessions') as HTMLDivElement;
+            chargingSessionsDiv.innerText = '';
 
-                for (const chargingSession of CTR.chargingSessions)
+            for (const chargingSession of CTR.chargingSessions)
+            {
+
+
+
+
+
+                const chargingSessionDiv      = chargyLib.CreateDiv(chargingSessionsDiv, "chargingSession");
+                this.sessionElements.set(chargingSession, chargingSessionDiv);
+                chargingSessionDiv.onclick  = this.captureChargingSession(chargingSession);
+
+                //#region Show session time infos
+
+                let durationMs: number | undefined;
+
+                try {
+
+                    if (chargingSession.begin)
+                    {
+
+                        const beginUTC = chargyLib.parseUTC(chargingSession.begin);
+
+                        const dateDiv = chargingSessionDiv.appendChild(document.createElement('div'));
+                        dateDiv.className = "date";
+                        let dateText = chargyLib.time2human(chargingSession.begin);
+
+                        if (chargingSession.end)
+                        {
+
+                            const endUTC = chargyLib.parseUTC(chargingSession.end);
+                            durationMs   = endUTC.valueOf() - beginUTC.valueOf();
+
+                            dateText += " - " +
+                                        (Math.floor(durationMs / 86_400_000) > 0 ? chargyLib.formatLocalWeekday(endUTC, this.UILanguage) + " " : "") +
+                                        chargyLib.formatLocalTimeHMS(endUTC) +
+                                        this.chargy.GetLocalizedMessage("timeSuffix");
+
+                        }
+
+                        dateDiv.textContent = dateText;
+
+                    }
+
+                }
+                catch (exception)
+                {
+                    console.log("Could not show session time infos of charging session '" + chargingSession["@id"] + "':", exception);
+                }
+
+                //#endregion
+
+                const tableDiv                = chargingSessionDiv.appendChild(document.createElement('div'));
+                    tableDiv.className      = "table";
+
+                //#region Show energy infos
+
+                try {
+
+                    const productInfoDiv                   = tableDiv.appendChild(document.createElement('div'));
+                    productInfoDiv.className             = "productInfos";
+
+                    const productIconDiv                   = productInfoDiv.appendChild(document.createElement('div'));
+                    productIconDiv.className             = "icon";
+                    productIconDiv.innerHTML             = '<i class="fas fa-chart-pie"></i>';
+
+                    const productDiv                       = productInfoDiv.appendChild(document.createElement('div'));
+                    productDiv.className                 = "text";
+                    productDiv.innerHTML = chargingSession.product != null ? chargingSession.product["@id"] + "<br />" : "";
+
+                    if (durationMs != null) {
+                        productDiv.innerHTML += this.chargy.GetLocalizedMessage("chargingDurationLabel") + " " +
+                                                this.formatChargingDuration(durationMs);
+                    }
+
+                    if (chargingSession.measurements)
+                    {
+                        for (const measurement of chargingSession.measurements)
+                        {
+                            //<i class="far fa-chart-bar"></i>
+                            if (measurement.values && measurement.values.length > 0)
+                            {
+
+                                // Computed on the Decimal the meter reading
+                                // actually is, rather than through Number():
+                                // these are metrological values, and their
+                                // precision is the point of them.
+                                const first  = measurement.values[0]?.value;
+                                const last   = measurement.values[measurement.values.length-1]?.value;
+
+                                if (first === undefined || last === undefined)
+                                    continue;
+
+                                let amount = parseFloat(last.minus(first).times(Math.pow(10, measurement.scale)).toFixed(10));
+
+                                switch (measurement.unit)
+                                {
+
+                                    case "kWh":
+                                    case "KILO_WATT_HOURS":
+                                        break;
+
+                                    // "WATT_HOURS"
+                                    default:
+                                        amount = parseFloat((amount / 1000).toFixed(10));
+                                        break;
+
+                                }
+
+                                productDiv.innerHTML += "<br />" + chargyLib.measurementName2human(measurement.name) + " " + amount.toString() + " kWh (" + measurement.values.length.toString() + " " + this.chargy.GetLocalizedMessage("Meter Values") + ")";
+
+                            }
+
+                        }
+                    }
+
+                }
+                catch (exception)
+                {
+                    console.log("Could not show energy infos of charging session '" + chargingSession["@id"] + "':", exception);
+                }
+
+                //#endregion
+
+                //#region Show authorization start/stop information
+
+                try {
+
+                    if (chargingSession.authorizationStart != null)
+                    {
+
+                        const authorizationStartDiv            = tableDiv.appendChild(document.createElement('div'));
+                            authorizationStartDiv.className  = "authorizationStart";
+
+                        const authorizationStartIconDiv                   = authorizationStartDiv.appendChild(document.createElement('div'));
+                        authorizationStartIconDiv.className             = "icon";
+                        switch (chargingSession.authorizationStart.type)
+                        {
+
+                            case "cryptoKey":
+                                authorizationStartIconDiv.innerHTML     = '<i class="fas fa-key"></i>';
+                                break;
+
+                            case "eMAId":
+                            case "EVCOId":
+                                authorizationStartIconDiv.innerHTML     = '<i class="fas fa-mobile-alt"></i>';
+                                break;
+
+                            default:
+                                authorizationStartIconDiv.innerHTML     = '<i class="fas fa-id-card"></i>';
+                                break;
+
+                        }
+
+                        const authorizationStartIdDiv                     = authorizationStartDiv.appendChild(document.createElement('div'));
+                        authorizationStartIdDiv.className               = "id";
+                        authorizationStartIdDiv.innerHTML = chargingSession.authorizationStart["@id"];
+
+                    }
+
+                    if (chargingSession.authorizationStop != null)
+                    {
+
+                        const authorizationStopDiv            = tableDiv.appendChild(document.createElement('div'));
+                            authorizationStopDiv.className  = "authorizationStop";
+
+                        const authorizationStopIconDiv                   = authorizationStopDiv.appendChild(document.createElement('div'));
+                        authorizationStopIconDiv.className             = "icon";
+                        switch (chargingSession.authorizationStop.type)
+                        {
+
+                            case "cryptoKey":
+                                authorizationStopIconDiv.innerHTML     = '<i class="fas fa-key"></i>';
+                                break;
+
+                            case "eMAId":
+                            case "EVCOId":
+                                authorizationStopIconDiv.innerHTML     = '<i class="fas fa-mobile-alt"></i>';
+                                break;
+
+                            default:
+                                authorizationStopIconDiv.innerHTML     = '<i class="fas fa-id-card"></i>';
+                                break;
+
+                        }
+
+                        const authorizationStopIdDiv                     = authorizationStopDiv.appendChild(document.createElement('div'));
+                        authorizationStopIdDiv.className               = "id";
+                        authorizationStopIdDiv.innerHTML = chargingSession.authorizationStop["@id"];
+
+                    }
+
+                } catch (exception)
+                {
+                    console.log("Could not show authorization start/stop infos of charging session '" + chargingSession["@id"] + "':", exception);
+                }
+
+                //#endregion
+
+                //#region Show location infos...
+
+                try
                 {
 
+                    if (chargingSession.EVSEId            || chargingSession.EVSE            ||
+                        chargingSession.chargingStationId || chargingSession.chargingStation ||
+                        chargingSession.chargingPoolId    || chargingSession.chargingPool) {
 
+                        let address:iface.IAddress | null | undefined = null;
 
+                        const locationInfoDiv                   = tableDiv.appendChild(document.createElement('div'));
+                        locationInfoDiv.className             = "locationInfos";
 
+                        const locationIconDiv                   = locationInfoDiv.appendChild(document.createElement('div'));
+                        locationIconDiv.className             = "icon";
+                        locationIconDiv.innerHTML             = '<i class="fas fa-map-marker-alt"></i>';
 
-                    const chargingSessionDiv      = chargyLib.CreateDiv(chargingSessionsDiv, "chargingSession");
-                    me.sessionElements.set(chargingSession, chargingSessionDiv);
-                    chargingSessionDiv.onclick  = me.captureChargingSession(chargingSession);
+                        const locationDiv                       = locationInfoDiv.appendChild(document.createElement('div'));
+                        locationDiv.classList.add("text");
 
-                    //#region Show session time infos
+                        if (chargingSession.EVSEId || chargingSession.EVSE) {
 
-                    let durationMs: number | undefined;
+                            if (chargingSession.EVSE == null || typeof chargingSession.EVSE !== 'object')
+                                chargingSession.EVSE = (chargingSession.EVSEId != null
+                                                            ? this.chargy.GetEVSE(chargingSession.EVSEId)
+                                                            : null) ?? undefined;
 
-                    try {
-
-                        if (chargingSession.begin)
-                        {
-
-                            const beginUTC = chargyLib.parseUTC(chargingSession.begin);
-
-                            const dateDiv = chargingSessionDiv.appendChild(document.createElement('div'));
-                            dateDiv.className = "date";
-                            let dateText = chargyLib.time2human(chargingSession.begin);
-
-                            if (chargingSession.end)
+                            // An EVSE id that resolves to nothing leaves the row without
+                            // anything to show, exactly as an unresolvable charging station
+                            // or pool does below.
+                            if (chargingSession.EVSE != null)
                             {
 
-                                const endUTC = chargyLib.parseUTC(chargingSession.end);
-                                durationMs   = endUTC.valueOf() - beginUTC.valueOf();
+                                locationDiv.classList.add("EVSE");
+                                locationDiv.innerHTML             = (chargingSession.EVSE.description != null
+                                                                        ? (chargyLib.firstValue(chargingSession.EVSE.description) ?? "") + "<br />"
+                                                                        : "") +
+                                                                    (chargingSession.EVSEId != null
+                                                                        ? chargingSession.EVSEId
+                                                                        : chargingSession.EVSE["@id"]);
 
-                                dateText += " - " +
-                                            (Math.floor(durationMs / 86_400_000) > 0 ? chargyLib.formatLocalWeekday(endUTC, me.UILanguage) + " " : "") +
-                                            chargyLib.formatLocalTimeHMS(endUTC) +
-                                            me.chargy.GetLocalizedMessage("timeSuffix");
+                                chargingSession.chargingStation   = chargingSession.EVSE.chargingStation;
+                                chargingSession.chargingStationId = chargingSession.EVSE.chargingStationId;
 
-                            }
+                                chargingSession.chargingPool      = chargingSession.EVSE.chargingStation?.chargingPool;
+                                chargingSession.chargingPoolId    = chargingSession.EVSE.chargingStation?.chargingPoolId;
 
-                            dateDiv.textContent = dateText;
-
-                        }
-
-                    }
-                    catch (exception)
-                    {
-                        console.log("Could not show session time infos of charging session '" + chargingSession["@id"] + "':" + exception);
-                    }
-
-                    //#endregion
-
-                    const tableDiv                = chargingSessionDiv.appendChild(document.createElement('div'));
-                        tableDiv.className      = "table";
-
-                    //#region Show energy infos
-
-                    try {
-
-                        const productInfoDiv                   = tableDiv.appendChild(document.createElement('div'));
-                        productInfoDiv.className             = "productInfos";
-
-                        const productIconDiv                   = productInfoDiv.appendChild(document.createElement('div'));
-                        productIconDiv.className             = "icon";
-                        productIconDiv.innerHTML             = '<i class="fas fa-chart-pie"></i>';
-
-                        const productDiv                       = productInfoDiv.appendChild(document.createElement('div'));
-                        productDiv.className                 = "text";
-                        productDiv.innerHTML = chargingSession.product != null ? chargingSession.product["@id"] + "<br />" : "";
-
-                        if (durationMs != null) {
-                            productDiv.innerHTML += me.chargy.GetLocalizedMessage("chargingDurationLabel") + " " +
-                                                    me.formatChargingDuration(durationMs);
-                        }
-
-                        if (chargingSession.measurements)
-                        {
-                            for (const measurement of chargingSession.measurements)
-                            {
-                                //<i class="far fa-chart-bar"></i>
-                                if (measurement.values && measurement.values.length > 0)
-                                {
-
-                                    // Computed on the Decimal the meter reading
-                                    // actually is, rather than through Number():
-                                    // these are metrological values, and their
-                                    // precision is the point of them.
-                                    const first  = measurement.values[0]?.value;
-                                    const last   = measurement.values[measurement.values.length-1]?.value;
-
-                                    if (first === undefined || last === undefined)
-                                        continue;
-
-                                    let amount = parseFloat(last.minus(first).times(Math.pow(10, measurement.scale)).toFixed(10));
-
-                                    switch (measurement.unit)
-                                    {
-
-                                        case "kWh":
-                                        case "KILO_WATT_HOURS":
-                                            break;
-
-                                        // "WATT_HOURS"
-                                        default:
-                                            amount = parseFloat((amount / 1000).toFixed(10));
-                                            break;
-
-                                    }
-
-                                    productDiv.innerHTML += "<br />" + chargyLib.measurementName2human(measurement.name) + " " + amount.toString() + " kWh (" + measurement.values.length + " " + me.chargy.GetLocalizedMessage("Meter Values") + ")";
-
-                                }
+                                address                           = chargingSession.EVSE.chargingStation?.address;
 
                             }
+                            else
+                                locationInfoDiv.remove();
+
                         }
 
-                    }
-                    catch (exception)
-                    {
-                        console.log("Could not show energy infos of charging session '" + chargingSession["@id"] + "':" + exception);
-                    }
+                        else if (chargingSession.chargingStationId || chargingSession.chargingStation) {
 
-                    //#endregion
+                            if (chargingSession.chargingStation == null || typeof chargingSession.chargingStation !== 'object')
+                                chargingSession.chargingStation = (chargingSession.chargingStationId != null
+                                                                      ? this.chargy.GetChargingStation(chargingSession.chargingStationId)
+                                                                      : null) ?? undefined;
 
-                    //#region Show authorization start/stop information
-
-                    try {
-
-                        if (chargingSession.authorizationStart != null)
-                        {
-
-                            const authorizationStartDiv            = tableDiv.appendChild(document.createElement('div'));
-                                authorizationStartDiv.className  = "authorizationStart";
-
-                            const authorizationStartIconDiv                   = authorizationStartDiv.appendChild(document.createElement('div'));
-                            authorizationStartIconDiv.className             = "icon";
-                            switch (chargingSession.authorizationStart.type)
+                            if (chargingSession.chargingStation != null)
                             {
 
-                                case "cryptoKey":
-                                    authorizationStartIconDiv.innerHTML     = '<i class="fas fa-key"></i>';
-                                    break;
+                                locationDiv.classList.add("chargingStation");
+                                locationDiv.innerHTML             = (chargingSession.chargingStation   != null && chargingSession.chargingStation.description != null
+                                                                        ? (chargyLib.firstValue(chargingSession.chargingStation.description) ?? "") + "<br />"
+                                                                        : "") +
+                                                                    (chargingSession.chargingStationId != null
+                                                                        ? chargingSession.chargingStationId
+                                                                        : chargingSession.chargingStation["@id"]);
 
-                                case "eMAId":
-                                case "EVCOId":
-                                    authorizationStartIconDiv.innerHTML     = '<i class="fas fa-mobile-alt"></i>';
-                                    break;
+                                chargingSession.chargingPool      = chargingSession.chargingStation.chargingPool;
+                                chargingSession.chargingPoolId    = chargingSession.chargingStation.chargingPoolId;
 
-                                default:
-                                    authorizationStartIconDiv.innerHTML     = '<i class="fas fa-id-card"></i>';
-                                    break;
+                                address                           = chargingSession.chargingStation.address;
 
                             }
-
-                            const authorizationStartIdDiv                     = authorizationStartDiv.appendChild(document.createElement('div'));
-                            authorizationStartIdDiv.className               = "id";
-                            authorizationStartIdDiv.innerHTML = chargingSession.authorizationStart["@id"];
+                            else
+                                locationInfoDiv.remove();
 
                         }
 
-                        if (chargingSession.authorizationStop != null)
-                        {
+                        else if (chargingSession.chargingPoolId || chargingSession.chargingPool) {
 
-                            const authorizationStopDiv            = tableDiv.appendChild(document.createElement('div'));
-                                authorizationStopDiv.className  = "authorizationStop";
+                            if (chargingSession.chargingPool == null || typeof chargingSession.chargingPool !== 'object')
+                                chargingSession.chargingPool = (chargingSession.chargingPoolId != null
+                                                                   ? this.chargy.GetChargingPool(chargingSession.chargingPoolId)
+                                                                   : null) ?? undefined;
 
-                            const authorizationStopIconDiv                   = authorizationStopDiv.appendChild(document.createElement('div'));
-                            authorizationStopIconDiv.className             = "icon";
-                            switch (chargingSession.authorizationStop.type)
+                            if (chargingSession.chargingPool != null)
                             {
 
-                                case "cryptoKey":
-                                    authorizationStopIconDiv.innerHTML     = '<i class="fas fa-key"></i>';
-                                    break;
+                                locationDiv.classList.add("chargingPool");
+                                locationDiv.innerHTML             = (chargingSession.chargingPool   != null && chargingSession.chargingPool.description != null
+                                                                        ? (chargyLib.firstValue(chargingSession.chargingPool.description) ?? "") + "<br />"
+                                                                        : "") +
+                                                                    (chargingSession.chargingPoolId != null
+                                                                        ? chargingSession.chargingPoolId
+                                                                        : chargingSession.chargingPool["@id"]);
 
-                                case "eMAId":
-                                case "EVCOId":
-                                    authorizationStopIconDiv.innerHTML     = '<i class="fas fa-mobile-alt"></i>';
-                                    break;
-
-                                default:
-                                    authorizationStopIconDiv.innerHTML     = '<i class="fas fa-id-card"></i>';
-                                    break;
+                                address = this.chargy.GetChargingPool(chargingSession.chargingPool["@id"])?.address ?? null;
 
                             }
-
-                            const authorizationStopIdDiv                     = authorizationStopDiv.appendChild(document.createElement('div'));
-                            authorizationStopIdDiv.className               = "id";
-                            authorizationStopIdDiv.innerHTML = chargingSession.authorizationStop["@id"];
+                            else
+                                locationInfoDiv.remove();
 
                         }
 
-                    } catch (exception)
-                    {
-                        console.log("Could not show authorization start/stop infos of charging session '" + chargingSession["@id"] + "':" + exception);
+                        if (address != null)
+                            locationDiv.innerHTML += "<br />" +
+                                                        (address.street      != null ? " " + address.street        : "") +
+                                                        (address.houseNumber != null ? " " + address.houseNumber   : "") +
+
+                                                        (address.postalCode  != null || address.city != null ? "," : "") +
+                                                        (address.postalCode  != null ? " " + address.postalCode    : "") +
+                                                        (address.city        != null ? " " + address.city : "");
+
                     }
 
-                    //#endregion
-
-                    //#region Show location infos...
-
-                    try
-                    {
-
-                        if (chargingSession.EVSEId            || chargingSession.EVSE            ||
-                            chargingSession.chargingStationId || chargingSession.chargingStation ||
-                            chargingSession.chargingPoolId    || chargingSession.chargingPool) {
-
-                            let address:iface.IAddress | null | undefined = null;
-
-                            const locationInfoDiv                   = tableDiv.appendChild(document.createElement('div'));
-                            locationInfoDiv.className             = "locationInfos";
-
-                            const locationIconDiv                   = locationInfoDiv.appendChild(document.createElement('div'));
-                            locationIconDiv.className             = "icon";
-                            locationIconDiv.innerHTML             = '<i class="fas fa-map-marker-alt"></i>';
-
-                            const locationDiv                       = locationInfoDiv.appendChild(document.createElement('div'));
-                            locationDiv.classList.add("text");
-
-                            if (chargingSession.EVSEId || chargingSession.EVSE) {
-
-                                if (chargingSession.EVSE == null || typeof chargingSession.EVSE !== 'object')
-                                    chargingSession.EVSE = (chargingSession.EVSEId != null
-                                                                ? me.chargy.GetEVSE(chargingSession.EVSEId)
-                                                                : null) ?? undefined;
-
-                                // An EVSE id that resolves to nothing leaves the row without
-                                // anything to show, exactly as an unresolvable charging station
-                                // or pool does below.
-                                if (chargingSession.EVSE != null)
-                                {
-
-                                    locationDiv.classList.add("EVSE");
-                                    locationDiv.innerHTML             = (chargingSession.EVSE.description != null
-                                                                            ? chargyLib.firstValue(chargingSession.EVSE.description) + "<br />"
-                                                                            : "") +
-                                                                        (chargingSession.EVSEId != null
-                                                                            ? chargingSession.EVSEId
-                                                                            : chargingSession.EVSE["@id"]);
-
-                                    chargingSession.chargingStation   = chargingSession.EVSE.chargingStation;
-                                    chargingSession.chargingStationId = chargingSession.EVSE.chargingStationId;
-
-                                    chargingSession.chargingPool      = chargingSession.EVSE.chargingStation?.chargingPool;
-                                    chargingSession.chargingPoolId    = chargingSession.EVSE.chargingStation?.chargingPoolId;
-
-                                    address                           = chargingSession.EVSE.chargingStation?.address;
-
-                                }
-                                else
-                                    locationInfoDiv.remove();
-
-                            }
-
-                            else if (chargingSession.chargingStationId || chargingSession.chargingStation) {
-
-                                if (chargingSession.chargingStation == null || typeof chargingSession.chargingStation !== 'object')
-                                    chargingSession.chargingStation = (chargingSession.chargingStationId != null
-                                                                          ? me.chargy.GetChargingStation(chargingSession.chargingStationId)
-                                                                          : null) ?? undefined;
-
-                                if (chargingSession.chargingStation != null)
-                                {
-
-                                    locationDiv.classList.add("chargingStation");
-                                    locationDiv.innerHTML             = (chargingSession.chargingStation   != null && chargingSession.chargingStation.description != null
-                                                                            ? chargyLib.firstValue(chargingSession.chargingStation.description) + "<br />"
-                                                                            : "") +
-                                                                        (chargingSession.chargingStationId != null
-                                                                            ? chargingSession.chargingStationId
-                                                                            : chargingSession.chargingStation["@id"]);
-
-                                    chargingSession.chargingPool      = chargingSession.chargingStation.chargingPool;
-                                    chargingSession.chargingPoolId    = chargingSession.chargingStation.chargingPoolId;
-
-                                    address                           = chargingSession.chargingStation.address;
-
-                                }
-                                else
-                                    locationInfoDiv.remove();
-
-                            }
-
-                            else if (chargingSession.chargingPoolId || chargingSession.chargingPool) {
-
-                                if (chargingSession.chargingPool == null || typeof chargingSession.chargingPool !== 'object')
-                                    chargingSession.chargingPool = (chargingSession.chargingPoolId != null
-                                                                       ? me.chargy.GetChargingPool(chargingSession.chargingPoolId)
-                                                                       : null) ?? undefined;
-
-                                if (chargingSession.chargingPool != null)
-                                {
-
-                                    locationDiv.classList.add("chargingPool");
-                                    locationDiv.innerHTML             = (chargingSession.chargingPool   != null && chargingSession.chargingPool.description != null
-                                                                            ? chargyLib.firstValue(chargingSession.chargingPool.description) + "<br />"
-                                                                            : "") +
-                                                                        (chargingSession.chargingPoolId != null
-                                                                            ? chargingSession.chargingPoolId
-                                                                            : chargingSession.chargingPool["@id"]);
-
-                                    address = me.chargy.GetChargingPool(chargingSession.chargingPool["@id"])?.address ?? null;
-
-                                }
-                                else
-                                    locationInfoDiv.remove();
-
-                            }
-
-                            if (address != null)
-                                locationDiv.innerHTML += "<br />" +
-                                                            (address.street      != null ? " " + address.street        : "") +
-                                                            (address.houseNumber != null ? " " + address.houseNumber   : "") +
-
-                                                            (address.postalCode  != null || address.city != null ? "," : "") +
-                                                            (address.postalCode  != null ? " " + address.postalCode    : "") +
-                                                            (address.city        != null ? " " + address.city : "");
-
-                        }
-
-                    } catch (exception)
-                    {
-                        console.log("Could not show location infos of charging session '" + chargingSession["@id"] + "':" + exception);
-                    }
-                    //#endregion
-
-                    //#region Show verification status
-
-                    const verificationStatusDiv = chargingSessionDiv.appendChild(document.createElement('div'));
-                    verificationStatusDiv.className = "verificationStatus";
-                    verificationStatusDiv.innerHTML = checkSessionCrypto(chargingSession);
-
-                    if (isWarningSession(chargingSession))
-                        verificationStatusDiv.classList.add("warning");
-
-                    //#endregion
-
-
-
-
-                    me.chargingSessions.push(chargingSession);
-
+                } catch (exception)
+                {
+                    console.log("Could not show location infos of charging session '" + chargingSession["@id"] + "':", exception);
                 }
+                //#endregion
 
-                // If there is only one charging session show its details at once...
-                // if (me.chargingSessions.length == 1)
-                //     me.chargingSessions[0].GUI.click();
+                //#region Show verification status
 
-                me2.app.refreshMap([[minlat, minlng], [maxlat, maxlng]]);
+                const verificationStatusDiv = chargingSessionDiv.appendChild(document.createElement('div'));
+                verificationStatusDiv.className = "verificationStatus";
+                verificationStatusDiv.innerHTML = checkSessionCrypto(chargingSession);
+
+                if (isWarningSession(chargingSession))
+                    verificationStatusDiv.classList.add("warning");
+
+                //#endregion
+
+
+
+
+                this.chargingSessions.push(chargingSession);
 
             }
 
-            //#endregion
+            // If there is only one charging session show its details at once...
+            // if (this.chargingSessions.length == 1)
+            //     this.chargingSessions[0].GUI.click();
+
+            this.app.refreshMap([[minlat, minlng], [maxlat, maxlng]]);
 
         }
+
+        //#endregion
 
     }
 
@@ -1556,7 +1559,7 @@ export default class ChargyApp {
 
             // The station's location is independent of whether the live link
             // already contains verifiable meter values.
-            const marker = leaflet.marker([latitude, longitude]) as Marker;
+            const marker = leaflet.marker([latitude, longitude]);
             const popup  = document.createElement('div');
             popup.textContent = this.chargy.GetLocalizedText(chargingStation?.description) ??
                                 chargingStation?.["@id"] ?? this.chargy.GetLocalizedMessage("liveLinkLocationLabel") + " " +
@@ -3228,11 +3231,14 @@ export default class ChargyApp {
         const seconds      = totalSeconds % 60;
         const message      = (key: string): string => this.chargy.GetLocalizedMessage(key);
 
-        if (days    > 1) return days    + " " + message("daysLabel")        + " " + hours   + " " + message("hourShortLabel")   + " " + minutes + " " + message("minuteShortLabel") + " " + seconds + " " + message("secondShortLabel");
-        if (days    > 0) return days    + " " + message("dayLabel")         + " " + hours   + " " + message("hourShortLabel")   + " " + minutes + " " + message("minuteShortLabel") + " " + seconds + " " + message("secondShortLabel");
-        if (hours   > 0) return hours   + " " + message("hourShortLabel")   + " " + minutes + " " + message("minuteShortLabel") + " " + seconds + " " + message("secondShortLabel");
-        if (minutes > 0) return minutes + " " + message("minuteShortLabel") + " " + seconds + " " + message("secondShortLabel");
-        if (seconds > 0) return seconds + " " + message("secondShortLabel");
+        const part         = (value: number, key: string): string => value.toString() + " " + message(key);
+        const parts        = (...items: string[]): string => items.join(" ");
+
+        if (days    > 1) return parts(part(days,    "daysLabel"),        part(hours,   "hourShortLabel"),   part(minutes, "minuteShortLabel"), part(seconds, "secondShortLabel"));
+        if (days    > 0) return parts(part(days,    "dayLabel"),         part(hours,   "hourShortLabel"),   part(minutes, "minuteShortLabel"), part(seconds, "secondShortLabel"));
+        if (hours   > 0) return parts(part(hours,   "hourShortLabel"),   part(minutes, "minuteShortLabel"), part(seconds, "secondShortLabel"));
+        if (minutes > 0) return parts(part(minutes, "minuteShortLabel"), part(seconds, "secondShortLabel"));
+        if (seconds > 0) return part(seconds, "secondShortLabel");
 
         return "";
 
@@ -3284,7 +3290,10 @@ export default class ChargyApp {
                          .join(' · ');
         }
 
-        return value == null ? '' : String(value);
+        if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint')
+            return value.toString();
+
+        return '';
     }
 
     //#endregion
@@ -3313,9 +3322,9 @@ export default class ChargyApp {
         switch (measurementValue.result.status) {
             case iface.VerificationResult.ValidationError:
                 if (measurementValue.errors?.[0] != null)
-                    return measurementValue.errors[0].toString();
+                    return this.chargy.GetLocalizedText(measurementValue.errors[0].message) ?? this.chargy.GetLocalizedMessage("GeneralError");
                 if (measurementValue.result.errors?.[0] != null)
-                    return measurementValue.result.errors[0].toString();
+                    return this.chargy.GetLocalizedText(measurementValue.result.errors[0].message) ?? this.chargy.GetLocalizedMessage("GeneralError");
                 return this.chargy.GetLocalizedMessage("GeneralError");
             case iface.VerificationResult.UnknownCTRFormat:
                 return this.chargy.GetLocalizedMessage("Unknown charge transparency data format!");
@@ -3641,8 +3650,8 @@ export default class ChargyApp {
         powerButton.textContent        = this.chargy.GetLocalizedMessage("chargingProgressPowerLinkLabel");
 
         measurementsButton.onclick = showRows;
-        energyButton.onclick       = () => { showChart("energy", energyButton); };
-        powerButton.onclick        = () => { showChart("power", powerButton); };
+        energyButton.onclick       = (): void => { showChart("energy", energyButton); };
+        powerButton.onclick        = (): void => { showChart("power", powerButton); };
         chartDiv.style.display     = "none";
 
         switch (this.measurementValuesViewMode) {
@@ -3666,7 +3675,7 @@ export default class ChargyApp {
         const link = document.createElement('a');
         link.href = url; link.download = 'chargy-export.chargy';
         document.body.appendChild(link); link.click(); link.remove();
-        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        window.setTimeout(() => { URL.revokeObjectURL(url); }, 1000);
     }
     private clearPOIView(): void {
         this.sessionPOIPanel?.dispose(); this.sessionPOIPanel = null;
@@ -3677,7 +3686,7 @@ export default class ChargyApp {
     private showPOIMeasurementDetails(value: chargeTransparencyRecord.IMeasurementValue): void {
         this.app.cryptoDetailsReturnPage = this.currentLiveLink === null ? this.app.measurementInfosPage : this.app.liveLinkPage;
         this.app.showPage(this.app.cryptoDetailsPage);
-        this.showMeasurementCryptoDetails(value);
+        void this.showMeasurementCryptoDetails(value);
     }
     private getChargeTransparencyRecordExportStatus(CTR: chargeTransparencyRecord.IChargeTransparencyRecord): iface.SessionVerificationResult|undefined {
 
@@ -3933,12 +3942,10 @@ export default class ChargyApp {
         const measurementValuesTarget  = targets?.values   ?? this.app.measurementInfosPage.querySelector('#measurementValues')          as HTMLDivElement;
         const validationWarningsTarget = targets?.warnings ?? this.app.measurementInfosPage.querySelector('#sessionValidationWarnings')  as HTMLDivElement;
 
-        const me = this;
-
-        function renderMeasurementCryptoStatus(
+        const renderMeasurementCryptoStatus = (
             target:           HTMLElement,
             measurementValue: chargeTransparencyRecord.IMeasurementValue
-        ): void
+        ): void =>
         {
 
             const result = measurementValue.result ??
@@ -3950,39 +3957,39 @@ export default class ChargyApp {
             {
 
                     case iface.VerificationResult.UnknownCTRFormat:
-                        chargyLib.setIconContent(target, "fas fa-times-circle", me.chargy.GetLocalizedMessage("Unknown charge transparency data format!"));
+                        chargyLib.setIconContent(target, "fas fa-times-circle", this.chargy.GetLocalizedMessage("Unknown charge transparency data format!"));
                         return;
 
                     case iface.VerificationResult.EnergyMeterNotFound:
-                        chargyLib.setIconContent(target, "fas fa-times-circle", me.chargy.GetLocalizedMessage("Invalid energy meter"));
+                        chargyLib.setIconContent(target, "fas fa-times-circle", this.chargy.GetLocalizedMessage("Invalid energy meter"));
                         return;
 
                     case iface.VerificationResult.PublicKeyNotFound:
-                        chargyLib.setIconContent(target, "fas fa-times-circle", me.chargy.GetLocalizedMessage("Public key not found"));
+                        chargyLib.setIconContent(target, "fas fa-times-circle", this.chargy.GetLocalizedMessage("Public key not found"));
                         return;
 
                     case iface.VerificationResult.InvalidPublicKey:
-                        chargyLib.setIconContent(target, "fas fa-times-circle", me.chargy.GetLocalizedMessage("Invalid public key"));
+                        chargyLib.setIconContent(target, "fas fa-times-circle", this.chargy.GetLocalizedMessage("Invalid public key"));
                         return;
 
                     case iface.VerificationResult.InvalidSignature:
-                        chargyLib.setIconContent(target, "fas fa-times-circle", me.chargy.GetLocalizedMessage("Invalid signature"));
+                        chargyLib.setIconContent(target, "fas fa-times-circle", this.chargy.GetLocalizedMessage("Invalid signature"));
                         return;
 
                     case iface.VerificationResult.ValidStartValue:
                     case iface.VerificationResult.ValidIntermediateValue:
                     case iface.VerificationResult.ValidStopValue:
                     case iface.VerificationResult.ValidSignature:
-                        chargyLib.setIconContent(target, "fas fa-check-circle", me.chargy.GetLocalizedMessage("Valid signature"));
+                        chargyLib.setIconContent(target, "fas fa-check-circle", this.chargy.GetLocalizedMessage("Valid signature"));
                         return;
 
                     default:
-                        chargyLib.setIconContent(target, "fas fa-times-circle", me.chargy.GetLocalizedMessage("Invalid signature"));
+                        chargyLib.setIconContent(target, "fas fa-times-circle", this.chargy.GetLocalizedMessage("Invalid signature"));
                         return;
 
             }
 
-        }
+        };
 
 
         try
@@ -4173,7 +4180,7 @@ export default class ChargyApp {
         }
         catch (exception)
         {
-            console.log("Could not show charging session details: " + exception);
+            console.log("Could not show charging session details:", exception);
         }
 
     }
@@ -4182,9 +4189,7 @@ export default class ChargyApp {
 
     public captureChargingSession(cs: chargeTransparencyRecord.IChargingSession): (this: HTMLDivElement, ev: MouseEvent) => void {
 
-        const me = this;
-
-        return function(this: HTMLDivElement, _ev: MouseEvent) {
+        return (_ev: MouseEvent): void => {
 
             //#region Highlight the selected charging session...
 
@@ -4198,10 +4203,10 @@ export default class ChargyApp {
 
             //#endregion
 
-            if (me.app.chargingSessionsPage.style.display != 'none')
+            if (this.app.chargingSessionsPage.style.display != 'none')
             {
-                me.app.showPage(me.app.measurementInfosPage);
-                me.showChargingSessionDetails(cs);
+                this.app.showPage(this.app.measurementInfosPage);
+                this.showChargingSessionDetails(cs);
             }
 
         };
@@ -4304,18 +4309,17 @@ export default class ChargyApp {
     //#region Capture the correct measurement value and its context!
 
     public captureMeasurementCryptoDetails(measurementValue: chargeTransparencyRecord.IMeasurementValue): (this: HTMLDivElement, ev: MouseEvent) => void {
-        const me = this;
-        return function(this: HTMLDivElement, _ev: MouseEvent) {
+        return (_ev: MouseEvent): void => {
 
                    // The crypto details of a live link's meter value lead back
                    // to the live link page, those of an archived session back
                    // to the measurement infos page.
-                   me.app.cryptoDetailsReturnPage = me.app.liveLinkPage.style.display !== 'none'
-                                                        ? me.app.liveLinkPage
-                                                        : me.app.measurementInfosPage;
+                   this.app.cryptoDetailsReturnPage = this.app.liveLinkPage.style.display !== 'none'
+                                                        ? this.app.liveLinkPage
+                                                        : this.app.measurementInfosPage;
 
-                   me.app.showPage(me.app.cryptoDetailsPage);
-                   void me.showMeasurementCryptoDetails(measurementValue);
+                   this.app.showPage(this.app.cryptoDetailsPage);
+                   void this.showMeasurementCryptoDetails(measurementValue);
                };
     }
 
