@@ -32,7 +32,7 @@ current project uses these major version lines:
 
 | Component | Version |
 | --- | --- |
-| Node.js | `>=22.18 <27` |
+| Node.js | `>=24.11 <27` |
 | npm | `>=10` |
 | Cordova CLI | `13.x` |
 | Cordova Android | `15.x` |
@@ -91,7 +91,7 @@ npm run lint
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs for pushes and pull requests against `master`,
-and can also be started manually. It verifies Node.js 22.18 and 26 on Ubuntu
+and can also be started manually. It verifies Node.js 24.11 and 26 on Ubuntu
 plus Node.js 24 on Windows, uploads JUnit test results, and prepares the Cordova
 browser application from a fresh dependency installation.
 
