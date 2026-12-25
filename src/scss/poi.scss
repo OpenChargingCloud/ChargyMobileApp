@@ -519,15 +519,7 @@
     li[data-signature] { margin: 8px 0; padding: 8px; border-left: 4px solid #c4d4df; background: #f4f8fa; }
     li[data-findings="differ"] { border-left-color: #d39393; background: #fff1f1; }
 
-    // iOS shows the browser's own arrows as emoji and draws the list numbers over them.
-    // So the arrow is a shape, not a character, and the number has a column of its own.
-    summary { cursor: pointer; list-style: none; }
-    summary::-webkit-details-marker { display: none; }
-    summary::before {
-        content: ""; display: inline-block; margin-right: 7px;
-        border: solid transparent; border-width: 4px 0 4px 8px; border-left-color: currentColor;
-    }
-    details[open] > summary::before { transform: rotate(90deg); }
+    // iOS draws the list numbers over the arrows, so the number has a column of its own.
     .verificationDecisions > ol {
         padding-left: 0; list-style: none; counter-reset: decision;
         > li { display: grid; grid-template-columns: minmax(1.7em, max-content) minmax(0, 1fr); column-gap: 6px; counter-increment: decision; }

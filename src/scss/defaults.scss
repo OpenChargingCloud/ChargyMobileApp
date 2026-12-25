@@ -22,6 +22,30 @@
     -webkit-tap-highlight-color: rgba(0,0,0,0); /* make transparent link selection, adjust last value opacity 0 to 1.0 */
 }
 
+// iOS shows the browser's own disclosure arrows as emoji.
+// So the arrow of every <details> is a shape, not a character.
+summary {
+    cursor:             pointer;
+    list-style:         none;
+
+    &::-webkit-details-marker {
+        display:            none;
+    }
+
+    &::before {
+        content:            "";
+        display:            inline-block;
+        margin-right:       7px;
+        border:             solid transparent;
+        border-width:       4px 0 4px 8px;
+        border-left-color:  currentColor;
+    }
+}
+
+details[open] > summary::before {
+    transform:          rotate(90deg);
+}
+
 // The three building blocks of a charging session's details. They are used by
 // the measurement infos page and, since a live link shows the meter values it
 // carries right below its card, by the live link page as well.
